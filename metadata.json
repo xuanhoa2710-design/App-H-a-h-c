@@ -1,0 +1,8 @@
+{
+  "name": "CHEMISTRY AI – HỌC HÓA THÔNG MINH 10–11–12",
+  "description": "Khám phá thế giới hóa học – Hiểu bản chất – Làm chủ tri thức. Nền tảng học Hóa học THPT 10-11-12 theo chương trình GDPT 2018 tích hợp Gia sư AI, Phòng thí nghiệm ảo, Ngân hàng luyện thi và Quản lý lớp học.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

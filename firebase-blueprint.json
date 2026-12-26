@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted registry document granting administrator privileges to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing PII (email) and personal learning state. Strictly readable only by owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "requestedRole": { "type": "string", "enum": ["none", "teacher"] },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "textbook": { "type": "string", "enum": ["kntt", "ctst", "cd"] },
+        "school": { "type": "string", "maxLength": 120 },
+        "className": { "type": "string", "maxLength": 40 },
+        "xp": { "type": "number" },
+        "completedLessonIds": { "type": "array" },
+        "weakTopics": { "type": "array" },
+        "badges": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "requestedRole", "grade", "textbook", "school", "className", "xp", "completedLessonIds", "weakTopics", "badges", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, PII-free academic achievement snapshot for student rankings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "school": { "type": "string", "maxLength": 120 },
+        "xp": { "type": "number" },
+        "avgScore": { "type": "number" },
+        "examsCompleted": { "type": "integer" },
+        "badgesCount": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "grade", "school", "xp", "avgScore", "examsCompleted", "badgesCount", "isPublic", "updatedAt"]
+    },
+    "CustomLesson": {
+      "title": "CustomLesson",
+      "description": "Teacher-authored or AI-assisted chemistry lesson requiring teacher/admin approval before becoming visible to students.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "chapterId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "textbook": { "type": "string", "enum": ["all", "kntt", "ctst", "cd"] },
+        "objectives": { "type": "array" },
+        "keyPoints": { "type": "array" },
+        "theory": { "type": "string", "maxLength": 25000 },
+        "examples": { "type": "string", "maxLength": 10000 },
+        "mindmapSummary": { "type": "string", "maxLength": 4000 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "approved"] },
+        "isAiGenerated": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "grade", "chapterId", "title", "textbook", "objectives", "keyPoints", "theory", "examples", "mindmapSummary", "videoUrl", "status", "isAiGenerated", "authorId", "authorName", "createdAt", "updatedAt"]
+    },
+    "CustomQuestion": {
+      "title": "CustomQuestion",
+      "description": "Teacher or admin curated question bank entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "chapterId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "level": { "type": "string", "enum": ["nhan_biet", "thong_hieu", "van_dung", "van_dung_cao"] },
+        "type": { "type": "string", "enum": ["mcq", "true_false", "short_answer", "essay"] },
+        "prompt": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "explanation": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["draft", "approved"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "grade", "chapterId", "topic", "level", "type", "prompt", "options", "correctAnswer", "explanation", "status", "authorId", "createdAt", "updatedAt"]
+    },
+    "ExamResult": {
+      "title": "ExamResult",
+      "description": "Immutable record of a student's completed exam or practice quiz.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "mode": { "type": "string", "enum": ["lesson", "chapter", "15min", "midterm", "final", "thpt"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "score": { "type": "number" },
+        "correctCount": { "type": "integer" },
+        "totalCount": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "weakTopics": { "type": "array" },
+        "classroomId": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "assignmentId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "grade", "mode", "title", "topic", "score", "correctCount", "totalCount", "durationSeconds", "weakTopics", "classroomId", "teacherId", "assignmentId", "createdAt"]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "High school chemistry classroom managed by a teacher.",
+      "type": "object",
+      "properties": {
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "school": { "type": "string", "maxLength": 120 },
+        "joinCode": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teacherId", "teacherName", "name", "grade", "school", "joinCode", "createdAt", "updatedAt"]
+    },
+    "ClassroomMember": {
+      "title": "ClassroomMember",
+      "description": "Subcollection membership linking a student to a classroom.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "avgScore": { "type": "number" },
+        "completedCount": { "type": "integer" },
+        "teacherNote": { "type": "string", "maxLength": 1000 },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "teacherId", "studentId", "studentName", "grade", "avgScore", "completedCount", "teacherNote", "joinedAt", "updatedAt"]
+    },
+    "ClassroomAssignment": {
+      "title": "ClassroomAssignment",
+      "description": "Assignment or test assigned by a teacher to a classroom.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "chapterId": { "type": "string", "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["lesson", "chapter", "15min", "midterm", "final", "thpt"] },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "teacherId", "title", "description", "grade", "chapterId", "mode", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "AiSession": {
+      "title": "AiSession",
+      "description": "Private summary of a user's Chem AI Tutor learning session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["qa", "solve", "image", "tutor", "practice"] },
+        "grade": { "type": "integer", "enum": [10, 11, 12] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "messagesCount": { "type": "integer" },
+        "lastMessagePreview": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mode", "grade", "title", "messagesCount", "lastMessagePreview", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator UIDs."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles including PII email and learning progress."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public PII-free academic achievement leaderboard."
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/CustomLesson" },
+      "description": "Teacher-authored and AI-assisted lessons with editorial approval workflow."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/CustomQuestion" },
+      "description": "Teacher and admin curated chemistry questions."
+    },
+    "/examResults/{resultId}": {
+      "schema": { "$ref": "#/entities/ExamResult" },
+      "description": "Student exam submissions and diagnostic scores."
+    },
+    "/classrooms/{classroomId}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Teacher classrooms."
+    },
+    "/classrooms/{classroomId}/members/{studentId}": {
+      "schema": { "$ref": "#/entities/ClassroomMember" },
+      "description": "Students enrolled in a classroom."
+    },
+    "/classrooms/{classroomId}/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/ClassroomAssignment" },
+      "description": "Assignments published to a classroom."
+    },
+    "/aiSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AiSession" },
+      "description": "User-private Chem AI Tutor conversation summaries."
+    }
+  }
+}
