@@ -140,11 +140,18 @@ export function DashboardView({
                 Chương trình GDPT 2018 · Bộ sách Kết nối tri thức với cuộc sống
               </p>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold leading-tight text-white max-w-2xl">
-                {userProfile
-                  ? `Chào ${userProfile.displayName}, cùng làm chủ Hóa học lớp ${userProfile.grade}`
-                  : 'CHEMISTRY AI – Học Hóa Thông Minh 10–11–12'}
-              </h1>
+              <div className="space-y-1.5">
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold leading-tight text-white max-w-2xl">
+                  {userProfile
+                    ? `Chào ${userProfile.displayName}, cùng làm chủ Hóa học lớp ${userProfile.grade}`
+                    : 'CHEMISTRY AI – Học Hóa Thông Minh 10–11–12'}
+                </h1>
+                {!userProfile && (
+                  <p className="text-sm font-medium text-cyan-200/95">
+                    created by Trương Xuân Hòa
+                  </p>
+                )}
+              </div>
 
               <p className="text-base sm:text-lg text-sky-100/90 leading-relaxed max-w-xl">
                 Khám phá thế giới hóa học – Hiểu bản chất – Làm chủ tri thức. Kết hợp bài giảng chuẩn hóa, gia sư AI giải bài tập 7 bước, phòng thí nghiệm ảo và ngân hàng luyện thi THPT.

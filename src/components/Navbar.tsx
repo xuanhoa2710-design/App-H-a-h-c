@@ -69,16 +69,23 @@ export function Navbar({
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-40 h-16 bg-white/85 dark:bg-slate-950/90 backdrop-blur-md border-b border-sky-200/80 dark:border-slate-800 shadow-2xs">
         <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+          {/* Zone 1: Brand Wordmark with Creator Attribution */}
           <button
             type="button"
             onClick={() => handleSelect('dashboard')}
-            className="font-display text-lg font-extrabold tracking-tight text-sky-950 dark:text-white whitespace-nowrap shrink-0 flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 rounded-md"
+            className="whitespace-nowrap shrink-0 flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 rounded-md"
           >
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-700 to-cyan-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <span className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-700 to-cyan-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Atom className="w-5 h-5" />
             </span>
-            <span>Chemistry AI</span>
+            <span className="flex flex-col leading-tight">
+              <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-sky-950 dark:text-white">
+                Chemistry AI
+              </span>
+              <span className="text-[11px] font-medium text-sky-700 dark:text-cyan-300/90">
+                created by Trương Xuân Hòa
+              </span>
+            </span>
           </button>
 
           {/* Zone 2: 5 Concise Single-Line Navigation Links */}

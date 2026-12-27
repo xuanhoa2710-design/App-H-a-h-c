@@ -1,4 +1,5 @@
 import type { GradeLevel } from '../types';
+import { TEXTBOOK_EXTRA_EXPERIMENTS } from './virtualLabTextbookData';
 
 export interface SimKnowledgeCard {
   title: string;
@@ -39,26 +40,26 @@ export const GRADE_LAB_HEADERS: Record<
   }
 > = {
   10: {
-    heading: 'Mô Phỏng Động — Hóa Học 10',
+    heading: 'Mô Phỏng Động — Hóa Học 10 (12 Thí Nghiệm SGK)',
     subtitle:
-      'Nguyên tử, Liên kết, Kim loại kiềm, Tốc độ, Enthalpy, Oxi hóa – Khử (KMnO₄) & Đầy đủ tính chất nhóm Halogen',
+      'Đủ 7/7 chương KNTT: Nguyên tử, Kim loại kiềm, Liên kết & Dẫn điện, Oxi hóa – Khử, Enthalpy, Tốc độ & Xúc tác MnO₂, Đầy đủ nhóm Halogen & Tẩy màu Cl₂',
     programNote: 'Hóa học 10 · Kết nối tri thức',
   },
   11: {
-    heading: 'Mô Phỏng Động — Hóa Học 11',
+    heading: 'Mô Phỏng Động — Hóa Học 11 (13 Thí Nghiệm SGK)',
     subtitle:
-      'Cân bằng hóa học, Chuẩn độ pH, NH₃, H₂SO₄ đặc, Alkene/Alkyne, Alcohol – Phenol, Aldehyde & Carboxylic acid',
+      'Đủ 6/6 chương KNTT: Cân bằng, Chuẩn độ pH & Thủy phân muối, NH₃, SO₂, H₂SO₄ đặc, Alkene – Alkyne – Arene (Toluene), Alcohol/CuO, Phenol, Iodoform, Tráng bạc & Carboxylic acid',
     programNote: 'Hóa học 11 · Kết nối tri thức',
   },
   12: {
-    heading: 'Mô Phỏng Động — Hóa Học 12',
+    heading: 'Mô Phỏng Động — Hóa Học 12 (14 Thí Nghiệm SGK)',
     subtitle:
-      'Pin Galvani, Điện phân, Tinh chế & Mạ điện, Ester/Chất béo/Tinh bột, Amine/Biuret, Ăn mòn điện hóa & Phức chất',
+      'Đủ 8/8 chương KNTT: Ester – Xà phòng, Glucose – Thủy phân Tinh bột, Amine – Biuret – Đông tụ Protein, Tơ Nylon-6,6, Pin Galvani – Điện phân – Mạ điện, Nhiệt nhôm, Ăn mòn, Màu ngọn lửa – Nước cứng & Phức chất',
     programNote: 'Hóa học 12 · Kết nối tri thức',
   },
 };
 
-export const VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
+const BASE_VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
   // =========================================================================
   // HÓA HỌC 10 (5 MÔ PHỎNG ĐỘNG)
   // =========================================================================
@@ -1507,4 +1508,9 @@ export const VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
       explanation: 'Các phối tử Cl- nồng độ cao thay thế phối tử H2O quanh nguyên tử trung tâm Cu^2+ tạo phức tứ diện [CuCl4]^2- có màu vàng lục đặc trưng.',
     },
   },
+];
+
+export const VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
+  ...BASE_VIRTUAL_LAB_EXPERIMENTS,
+  ...TEXTBOOK_EXTRA_EXPERIMENTS,
 ];

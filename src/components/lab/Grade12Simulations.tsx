@@ -1,6 +1,7 @@
 import React from 'react';
+import { Grade12TextbookSimStage, type Grade12TextbookParams } from './Grade12TextbookSims';
 
-export interface Grade12SimParams {
+export interface Grade12SimParams extends Grade12TextbookParams {
   electrolysisSol: 'CuSO4' | 'NaCl';
   refiningOrPlating: 'refine-cu' | 'plate-au' | 'plate-ag' | 'plate-cu';
   organicMode: 'ester' | 'glucose';
@@ -27,6 +28,25 @@ export function Grade12SimulationStage({
   showLabels,
   params,
 }: Props) {
+  if (
+    simId === 'g12-starch-cellulose-hydrolysis' ||
+    simId === 'g12-protein-coagulation' ||
+    simId === 'g12-polymer-nylon' ||
+    simId === 'g12-metal-reactivity' ||
+    simId === 'g12-alkali-flame-hardwater'
+  ) {
+    return (
+      <Grade12TextbookSimStage
+        simId={simId}
+        phase={phase}
+        progress={progress}
+        isActive={isActive}
+        showLabels={showLabels}
+        params={params}
+      />
+    );
+  }
+
   // 1. PIN GALVANI Zn - Cu (Faithful animated version of the reference screenshot!)
   if (simId === 'g12-galvani-zncu') {
     const saltBridgeIn = isActive;

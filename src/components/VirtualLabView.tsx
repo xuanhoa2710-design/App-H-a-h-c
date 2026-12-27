@@ -39,6 +39,8 @@ const DEFAULT_G10: Grade10SimParams = {
   halogenSalt: 'NaBr',
   alkaliMetal: 'K',
   halideReduceSalt: 'NaBr',
+  conductivitySample: 'nacl-aq',
+  bleachMode: 'wet-litmus',
 };
 
 const DEFAULT_G11: Grade11SimParams = {
@@ -51,6 +53,10 @@ const DEFAULT_G11: Grade11SimParams = {
   alkyneGas: 'C2H2',
   alcoholPhenolMode: 'glycerol',
   acidTestMode: 'caco3',
+  saltHydrolysis: 'Na2CO3',
+  so2Reagent: 'br2',
+  areneTemp: 80,
+  carbonylTestMode: 'cuo-ethanol',
 };
 
 const DEFAULT_G12: Grade12SimParams = {
@@ -61,6 +67,12 @@ const DEFAULT_G12: Grade12SimParams = {
   amineBiuretMode: 'biuret',
   corrosionMode: 'fe-cu',
   complexMode: 'cu-nh3',
+  hydrolysisSubstrate: 'starch',
+  proteinAgent: 'hno3',
+  metalMode: 'fe-cuso4',
+  iaIiaMode: 'flame',
+  flameMetal: 'Na',
+  hardWaterMethod: 'soda',
 };
 
 const CARD_TONE_CLASSES: Record<
@@ -224,7 +236,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
               <FlaskConical className="w-4 h-4 shrink-0" />
               <span>{headerInfo.programNote}</span>
               <span aria-hidden="true">·</span>
-              <span>27 mô phỏng động lớp 10–11–12</span>
+              <span>{VIRTUAL_LAB_EXPERIMENTS.length} thí nghiệm mô phỏng SGK 10–11–12</span>
             </div>
             <h1 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
               {headerInfo.heading}
@@ -1143,6 +1155,357 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
                   {item.label}
                 </button>
               ))}
+            </div>
+          )}
+
+          {exp.id === 'g10-ionic-conductivity' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'nacl-aq', label: 'Dd NaCl' },
+                  { id: 'nacl-solid', label: 'NaCl rắn' },
+                  { id: 'sugar-aq', label: 'Dd Đường' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setG10Params((p) => ({ ...p, conductivitySample: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    g10Params.conductivitySample === item.id
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g10-bleaching-cl2' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'wet-litmus', label: 'Quỳ tím ẩm' },
+                  { id: 'wet-color', label: 'Giấy màu ẩm' },
+                  { id: 'dry-color', label: 'Giấy màu khô' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setG10Params((p) => ({ ...p, bleachMode: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    g10Params.bleachMode === item.id
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-hydrolysis-salt' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'Na2CO3', label: 'Na₂CO₃ (Base)' },
+                  { id: 'AlCl3', label: 'AlCl₃ (Acid)' },
+                  { id: 'NaCl', label: 'NaCl (pH 7)' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setG11Params((p) => ({ ...p, saltHydrolysis: item.id }));
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    g11Params.saltHydrolysis === item.id
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-so2-properties' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'br2', label: 'Nước Br₂' },
+                  { id: 'kmno4', label: 'Dd KMnO₄' },
+                  { id: 'caoh2', label: 'Ca(OH)₂' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setG11Params((p) => ({ ...p, so2Reagent: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    g11Params.so2Reagent === item.id
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-arenes-toluene' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {([25, 80] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setG11Params((p) => ({ ...p, areneTemp: t }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                    g11Params.areneTemp === t
+                      ? t === 80
+                        ? 'bg-rose-600 border-rose-600 text-white'
+                        : 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {t === 25 ? 'Nhiệt độ thường (25 °C)' : 'Đun cách thủy (80 °C)'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-iodoform-test' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'cuo-ethanol', label: 'C₂H₅OH + CuO' },
+                  { id: 'iodoform-acetone', label: 'Acetone + I₂' },
+                  { id: 'iodoform-propanal', label: 'Propanal + I₂' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setG11Params((p) => ({ ...p, carbonylTestMode: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    g11Params.carbonylTestMode === item.id
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g12-starch-cellulose-hydrolysis' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'starch', label: 'Hồ tinh bột' },
+                  { id: 'saccharose', label: 'Saccharose' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setG12Params((p) => ({ ...p, hydrolysisSubstrate: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                    g12Params.hydrolysisSubstrate === item.id
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g12-protein-coagulation' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'heat', label: 'Đun nóng (t°)' },
+                  { id: 'ethanol', label: 'Ethanol' },
+                  { id: 'hno3', label: 'HNO₃ đặc' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setG12Params((p) => ({ ...p, proteinAgent: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    g12Params.proteinAgent === item.id
+                      ? item.id === 'hno3'
+                        ? 'bg-amber-600 border-amber-600 text-white'
+                        : 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g12-metal-reactivity' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setG12Params((p) => ({ ...p, metalMode: 'fe-cuso4' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  g12Params.metalMode === 'fe-cuso4'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Đinh Fe + CuSO₄
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setG12Params((p) => ({ ...p, metalMode: 'thermite' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  g12Params.metalMode === 'thermite'
+                    ? 'bg-rose-600 border-rose-600 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Nhiệt nhôm (Al + Fe₂O₃)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g12-alkali-flame-hardwater' && (
+            <div className="space-y-2 pt-1">
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setG12Params((p) => ({ ...p, iaIiaMode: 'flame' }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                    g12Params.iaIiaMode === 'flame'
+                      ? 'bg-amber-600 border-amber-600 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  Thử màu ngọn lửa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setG12Params((p) => ({ ...p, iaIiaMode: 'hardwater' }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                    g12Params.iaIiaMode === 'hardwater'
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  Làm mềm nước cứng
+                </button>
+              </div>
+              {g12Params.iaIiaMode === 'flame' ? (
+                <div className="grid grid-cols-5 gap-1">
+                  {(['Li', 'Na', 'K', 'Ca', 'Ba'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setG12Params((p) => ({ ...p, flameMetal: m }))}
+                      className={`py-1.5 rounded-lg text-xs font-mono font-bold border ${
+                        g12Params.flameMetal === m
+                          ? 'bg-slate-900 dark:bg-cyan-600 border-slate-900 text-white'
+                          : 'bg-white dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setG12Params((p) => ({ ...p, hardWaterMethod: 'boil' }));
+                      setProgress(0);
+                      setIsActive(true);
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-semibold border ${
+                      g12Params.hardWaterMethod === 'boil'
+                        ? 'bg-sky-700 border-sky-700 text-white'
+                        : 'bg-white dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Đun sôi (Tạm thời)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setG12Params((p) => ({ ...p, hardWaterMethod: 'soda' }));
+                      setProgress(0);
+                      setIsActive(true);
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-semibold border ${
+                      g12Params.hardWaterMethod === 'soda'
+                        ? 'bg-sky-700 border-sky-700 text-white'
+                        : 'bg-white dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Thêm Na₂CO₃ (Toàn phần)
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

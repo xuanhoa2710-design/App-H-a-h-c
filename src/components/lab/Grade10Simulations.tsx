@@ -1,6 +1,7 @@
 import React from 'react';
+import { Grade10TextbookSimStage, type Grade10TextbookParams } from './Grade10TextbookSims';
 
-export interface Grade10SimParams {
+export interface Grade10SimParams extends Grade10TextbookParams {
   atomElement: 'Li' | 'C' | 'O' | 'Na' | 'Cl' | 'Ca';
   bondMode: 'nacl' | 'h2o' | 'cl2';
   hclConc: number; // 0.5 to 2.0 M
@@ -50,6 +51,23 @@ export function Grade10SimulationStage({
   showLabels,
   params,
 }: Props) {
+  if (
+    simId === 'g10-ionic-conductivity' ||
+    simId === 'g10-catalyst-h2o2' ||
+    simId === 'g10-bleaching-cl2'
+  ) {
+    return (
+      <Grade10TextbookSimStage
+        simId={simId}
+        phase={phase}
+        progress={progress}
+        isActive={isActive}
+        showLabels={showLabels}
+        params={params}
+      />
+    );
+  }
+
   // 1. ATOM MODEL
   if (simId === 'g10-atom-model') {
     const spec = ATOM_SPECS[params.atomElement];

@@ -1,6 +1,7 @@
 import React from 'react';
+import { Grade11TextbookSimStage, type Grade11TextbookParams } from './Grade11TextbookSims';
 
-export interface Grade11SimParams {
+export interface Grade11SimParams extends Grade11TextbookParams {
   eqTemp: 0 | 25 | 80; // °C
   eqCompressed: boolean; // piston compressed
   titrationVol: number; // 0..20 mL NaOH
@@ -41,6 +42,24 @@ export function Grade11SimulationStage({
   showLabels,
   params,
 }: Props) {
+  if (
+    simId === 'g11-hydrolysis-salt' ||
+    simId === 'g11-so2-properties' ||
+    simId === 'g11-arenes-toluene' ||
+    simId === 'g11-iodoform-test'
+  ) {
+    return (
+      <Grade11TextbookSimStage
+        simId={simId}
+        phase={phase}
+        progress={progress}
+        isActive={isActive}
+        showLabels={showLabels}
+        params={params}
+      />
+    );
+  }
+
   // 1. CHEMICAL EQUILIBRIUM (2NO2 <-> N2O4)
   if (simId === 'g11-equilibrium') {
     // Fraction of NO2 brown molecules depends on T and Pressure
