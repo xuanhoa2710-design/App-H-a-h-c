@@ -1,5 +1,6 @@
 import type { GradeLevel } from '../types';
 import { TEXTBOOK_EXTRA_EXPERIMENTS } from './virtualLabTextbookData';
+import { EXTRA_VIRTUAL_LAB_EXPERIMENTS } from './virtualLabExtraData';
 
 export interface SimKnowledgeCard {
   title: string;
@@ -40,21 +41,21 @@ export const GRADE_LAB_HEADERS: Record<
   }
 > = {
   10: {
-    heading: 'Mô Phỏng Động — Hóa Học 10 (12 Thí Nghiệm SGK)',
+    heading: 'Mô Phỏng Động — Hóa Học 10 (15 Thí Nghiệm SGK)',
     subtitle:
-      'Đủ 7/7 chương KNTT: Nguyên tử, Kim loại kiềm, Liên kết & Dẫn điện, Oxi hóa – Khử, Enthalpy, Tốc độ & Xúc tác MnO₂, Đầy đủ nhóm Halogen & Tẩy màu Cl₂',
+      'Đủ 7/7 chương KNTT: Nguyên tử, Kim loại kiềm, Liên kết & Dẫn điện, Oxi hóa – Khử, Enthalpy, Tốc độ – Van’t Hoff – Xúc tác MnO₂, Đầy đủ nhóm Halogen, HCl & Thăng hoa I₂',
     programNote: 'Hóa học 10 · Kết nối tri thức',
   },
   11: {
-    heading: 'Mô Phỏng Động — Hóa Học 11 (13 Thí Nghiệm SGK)',
+    heading: 'Mô Phỏng Động — Hóa Học 11 (16 Thí Nghiệm SGK)',
     subtitle:
-      'Đủ 6/6 chương KNTT: Cân bằng, Chuẩn độ pH & Thủy phân muối, NH₃, SO₂, H₂SO₄ đặc, Alkene – Alkyne – Arene (Toluene), Alcohol/CuO, Phenol, Iodoform, Tráng bạc & Carboxylic acid',
+      'Đủ 6/6 chương KNTT: Cân bằng, Chuẩn độ pH & Thủy phân muối, NH₃, HNO₃, SO₂, H₂SO₄ đặc, Chiết & Chưng cất, Alkane – Alkene – Alkyne – Arene, Alcohol/CuO, Phenol, Iodoform, Tráng bạc & Carboxylic acid',
     programNote: 'Hóa học 11 · Kết nối tri thức',
   },
   12: {
-    heading: 'Mô Phỏng Động — Hóa Học 12 (14 Thí Nghiệm SGK)',
+    heading: 'Mô Phỏng Động — Hóa Học 12 (17 Thí Nghiệm SGK)',
     subtitle:
-      'Đủ 8/8 chương KNTT: Ester – Xà phòng, Glucose – Thủy phân Tinh bột, Amine – Biuret – Đông tụ Protein, Tơ Nylon-6,6, Pin Galvani – Điện phân – Mạ điện, Nhiệt nhôm, Ăn mòn, Màu ngọn lửa – Nước cứng & Phức chất',
+      'Đủ 8/8 chương KNTT: Ester – Xà phòng, Glucose – Thủy phân Tinh bột, Amine – Amino acid – Protein, Tơ Nylon-6,6, Pin Galvani – Điện phân – Mạ điện, Nhiệt nhôm, Ăn mòn, Màu ngọn lửa – Nhiệt phân NaHCO₃ – Nước cứng & Phức chất',
     programNote: 'Hóa học 12 · Kết nối tri thức',
   },
 };
@@ -1513,4 +1514,5 @@ const BASE_VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
 export const VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
   ...BASE_VIRTUAL_LAB_EXPERIMENTS,
   ...TEXTBOOK_EXTRA_EXPERIMENTS,
+  ...EXTRA_VIRTUAL_LAB_EXPERIMENTS,
 ];

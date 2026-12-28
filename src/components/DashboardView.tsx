@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Award,
   BookOpen,
-  Bot,
   CheckCircle2,
   ClipboardList,
   FlaskConical,
@@ -130,31 +129,31 @@ export function DashboardView({
       : 'Học sinh THPT';
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-7 sm:space-y-10">
       {/* Hero Banner — Balanced 2-Column Split with Focal Anchor */}
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sky-900 via-sky-950 to-slate-900 text-white border border-sky-700/50 shadow-md">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between gap-6 z-10">
-            <div className="space-y-4">
-              <p className="text-xs font-semibold text-cyan-300 tracking-wide">
+          <div className="lg:col-span-7 p-5 sm:p-8 lg:p-12 flex flex-col justify-between gap-5 sm:gap-6 z-10">
+            <div className="space-y-3 sm:space-y-4">
+              <p className="text-[11px] sm:text-xs font-semibold text-cyan-300 tracking-wide">
                 Chương trình GDPT 2018 · Bộ sách Kết nối tri thức với cuộc sống
               </p>
 
               <div className="space-y-1.5">
-                <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold leading-tight text-white max-w-2xl">
+                <h1 className="font-display text-2xl sm:text-4xl lg:text-[2.6rem] font-extrabold leading-tight text-white max-w-2xl">
                   {userProfile
                     ? `Chào ${userProfile.displayName}, cùng làm chủ Hóa học lớp ${userProfile.grade}`
                     : 'CHEMISTRY AI – Học Hóa Thông Minh 10–11–12'}
                 </h1>
                 {!userProfile && (
-                  <p className="text-sm font-medium text-cyan-200/95">
+                  <p className="text-xs sm:text-sm font-medium text-cyan-200/95">
                     created by Trương Xuân Hòa
                   </p>
                 )}
               </div>
 
-              <p className="text-base sm:text-lg text-sky-100/90 leading-relaxed max-w-xl">
-                Khám phá thế giới hóa học – Hiểu bản chất – Làm chủ tri thức. Kết hợp bài giảng chuẩn hóa, gia sư AI giải bài tập 7 bước, phòng thí nghiệm ảo và ngân hàng luyện thi THPT.
+              <p className="text-sm sm:text-lg text-sky-100/90 leading-relaxed max-w-xl">
+                Khám phá thế giới hóa học – Hiểu bản chất – Làm chủ tri thức. Kết hợp bài giảng chuẩn hóa, phòng thí nghiệm ảo mô phỏng động, ngân hàng trò chơi tương tác và luyện thi THPT.
               </p>
 
               {userProfile && (
@@ -165,20 +164,20 @@ export function DashboardView({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => onNavigate('ai-tutor')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-sm font-bold transition-colors whitespace-nowrap shrink-0 shadow-sm"
+                onClick={() => onNavigate('virtual-lab')}
+                className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-sm font-bold transition-colors whitespace-nowrap shrink-0 shadow-sm"
               >
-                <Bot className="w-4 h-4" />
-                <span>Mở Trợ lý AI Hóa học</span>
+                <FlaskConical className="w-4 h-4" />
+                <span>Mở Phòng thí nghiệm ảo</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onSelectGrade(activeGrade)}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/25 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/25 transition-colors whitespace-nowrap shrink-0"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>Vào học lớp {activeGrade}</span>
@@ -188,7 +187,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-cyan-300 hover:text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-cyan-300 hover:text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>Đăng nhập lưu tiến độ</span>
                   <ArrowRight className="w-4 h-4" />
@@ -210,42 +209,42 @@ export function DashboardView({
       </section>
 
       {/* Full-Width KPI Strip Below Hero */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
           <p className="text-xs font-semibold text-sky-800/75 dark:text-slate-400">Tiến độ lớp {activeGrade}</p>
-          <p className="mt-2 text-2xl font-extrabold text-sky-950 dark:text-white tabular-nums">{progressPct}%</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-extrabold text-sky-950 dark:text-white tabular-nums">{progressPct}%</p>
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {completedInGrade} / {gradeLessons.length} bài trọng tâm
           </p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
           <p className="text-xs font-semibold text-sky-800/75 dark:text-slate-400">Điểm trung bình</p>
-          <p className="mt-2 text-2xl font-extrabold text-sky-700 dark:text-cyan-400 tabular-nums">
+          <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-extrabold text-sky-700 dark:text-cyan-400 tabular-nums">
             {examResults.length > 0 ? avgScore.toFixed(2) : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {examResults.length} bài kiểm tra đã nộp
           </p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
           <p className="text-xs font-semibold text-sky-800/75 dark:text-slate-400">Điểm tích lũy XP</p>
-          <p className="mt-2 text-2xl font-extrabold text-sky-950 dark:text-white tabular-nums">
+          <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-extrabold text-sky-950 dark:text-white tabular-nums">
             {(userProfile?.xp ?? 0).toLocaleString('vi-VN')} XP
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {(userProfile?.badges ?? []).length} huy hiệu đạt được
           </p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
           <p className="text-xs font-semibold text-sky-800/75 dark:text-slate-400">Hệ thống kiến thức</p>
-          <p className="mt-2 text-2xl font-extrabold text-sky-950 dark:text-white tabular-nums">
+          <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-extrabold text-sky-950 dark:text-white tabular-nums">
             {CURRICULUM_CHAPTERS.length} chương
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Phân tách chuẩn lớp 10 · 11 · 12
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+            Chuẩn KNTT lớp 10 · 11 · 12
           </p>
         </div>
       </section>
@@ -387,46 +386,46 @@ export function DashboardView({
           </div>
 
           {/* Quick Interactive Modules Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <button
               type="button"
               onClick={() => onNavigate('virtual-lab')}
-              className="p-5 text-left rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-500 shadow-2xs transition-colors"
+              className="p-4 sm:p-5 text-left rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-500 shadow-2xs transition-colors"
             >
-              <FlaskConical className="w-5 h-5 text-sky-700 dark:text-cyan-400 mb-3" />
+              <FlaskConical className="w-5 h-5 text-sky-700 dark:text-cyan-400 mb-2.5 sm:mb-3" />
               <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                 Phòng thí nghiệm ảo
               </h4>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                8 thí nghiệm mô phỏng an toàn kèm đường cong chuẩn độ pH
+                48 thí nghiệm mô phỏng động bám sát SGK KNTT 10–11–12
               </p>
             </button>
 
             <button
               type="button"
               onClick={() => onNavigate('library')}
-              className="p-5 text-left rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-500 shadow-2xs transition-colors"
+              className="p-4 sm:p-5 text-left rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-500 shadow-2xs transition-colors"
             >
-              <Library className="w-5 h-5 text-sky-700 dark:text-cyan-400 mb-3" />
+              <Library className="w-5 h-5 text-sky-700 dark:text-cyan-400 mb-2.5 sm:mb-3" />
               <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                 Thư viện trực quan
               </h4>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Bảng tuần hoàn, bảng tính tan, dãy điện hóa và mô hình 3D
+                Bảng tuần hoàn, công thức cấu tạo hữu cơ, chu trình sản xuất &amp; 3D
               </p>
             </button>
 
             <button
               type="button"
               onClick={() => onNavigate('games')}
-              className="p-5 text-left rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-500 shadow-2xs transition-colors"
+              className="p-4 sm:p-5 text-left rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-500 shadow-2xs transition-colors"
             >
-              <Gamepad2 className="w-5 h-5 text-sky-700 dark:text-cyan-400 mb-3" />
+              <Gamepad2 className="w-5 h-5 text-sky-700 dark:text-cyan-400 mb-2.5 sm:mb-3" />
               <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                 Trò chơi Hóa học
               </h4>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Triệu phú Hóa học, ghép phương trình, tìm nguyên tố bí ẩn
+                100+ câu hỏi qua 6 trò chơi tương tác, tùy chỉnh dễ dàng
               </p>
             </button>
           </div>

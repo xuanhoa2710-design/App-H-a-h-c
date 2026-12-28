@@ -1,10 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Atom,
   BookMarked,
   Box,
   Calculator,
+  ChevronLeft,
+  ChevronRight,
+  Factory,
   Grid3x3,
+  Hexagon,
   Search,
   Sparkles,
   Zap,
@@ -13,164 +17,40 @@ import {
   ELECTROCHEMICAL_SERIES,
   FAMILY_LABELS,
   LIFE_APPLICATIONS_MEDIA,
-  MOLECULES_3D,
   PERIODIC_ELEMENTS,
   QUICK_FORMULAS,
   SOLUBILITY_ANIONS,
   SOLUBILITY_ROWS,
-  type Molecule3DModel,
   type PeriodicElement,
 } from '../data/chemistryLibrary';
+import {
+  ALL_MOLECULES_3D,
+  MOLECULE_3D_CATEGORY_LABELS,
+  type Molecule3DCategory,
+} from '../data/organicMolecules3D';
 import { ChemText } from './ChemText';
+import { IndustrialProcessesTab } from './IndustrialProcessesTab';
+import { Molecule3DViewer } from './Molecule3DViewer';
+import { OrganicStructuresTab } from './OrganicStructuresTab';
 
-type LibraryTab = 'periodic' | 'solubility' | 'electrochem' | 'formulas' | 'molecules' | 'life';
-
-function Molecule3DCanvas({ molecule }: { molecule: Molecule3DModel }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [rot, setRot] = useState({ x: 0.35, y: 0.55 });
-  const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
-    active: false,
-    lastX: 0,
-    lastY: 0,
-  });
-
-  useEffect(() => {
-    let rafId = 0;
-    const render = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      // Rotate & project atoms
-      const cosX = Math.cos(rot.x);
-      const sinX = Math.sin(rot.x);
-      const cosY = Math.cos(rot.y);
-      const sinY = Math.sin(rot.y);
-
-      const projected = molecule.atoms.map((a, index) => {
-        const x1 = a.x * cosY - a.z * sinY;
-        const z1 = a.x * sinY + a.z * cosY;
-        const y2 = a.y * cosX - z1 * sinX;
-        const z2 = a.y * sinX + z1 * cosX;
-        const perspective = 320 / (320 - z2);
-        return {
-          ...a,
-          index,
-          px: w / 2 + x1 * perspective,
-          py: h / 2 + y2 * perspective,
-          pz: z2,
-          pr: a.r * perspective,
-        };
-      });
-
-      // Draw bonds
-      ctx.lineCap = 'round';
-      for (const [i, j, order = 1] of molecule.bonds) {
-        const a = projected[i];
-        const b = projected[j];
-        if (!a || !b) continue;
-        const dx = b.px - a.px;
-        const dy = b.py - a.py;
-        const len = Math.hypot(dx, dy) || 1;
-        const nx = (-dy / len) * 4;
-        const ny = (dx / len) * 4;
-
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = order === 2 ? 3 : 5;
-
-        if (order === 2) {
-          ctx.beginPath();
-          ctx.moveTo(a.px + nx, a.py + ny);
-          ctx.lineTo(b.px + nx, b.py + ny);
-          ctx.moveTo(a.px - nx, a.py - ny);
-          ctx.lineTo(b.px - nx, b.py - ny);
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(a.px, a.py);
-          ctx.lineTo(b.px, b.py);
-          ctx.stroke();
-        }
-      }
-
-      // Painter's algorithm: draw back-to-front atoms
-      const sorted = [...projected].sort((a, b) => a.pz - b.pz);
-      for (const atom of sorted) {
-        const grad = ctx.createRadialGradient(
-          atom.px - atom.pr * 0.3,
-          atom.py - atom.pr * 0.3,
-          atom.pr * 0.15,
-          atom.px,
-          atom.py,
-          atom.pr
-        );
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.35, atom.color);
-        grad.addColorStop(1, '#0f172a');
-
-        ctx.beginPath();
-        ctx.arc(atom.px, atom.py, atom.pr, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        ctx.fillStyle = atom.el === 'H' ? '#0f172a' : '#ffffff';
-        ctx.font = `bold ${Math.max(10, Math.round(atom.pr * 0.65))}px "IBM Plex Mono", monospace`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(atom.el, atom.px, atom.py);
-      }
-    };
-
-    rafId = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [molecule, rot]);
-
-  return (
-    <div className="space-y-2">
-      <canvas
-        ref={canvasRef}
-        width={480}
-        height={300}
-        onPointerDown={(e) => {
-          dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
-        }}
-        onPointerMove={(e) => {
-          if (!dragRef.current.active) return;
-          const dx = e.clientX - dragRef.current.lastX;
-          const dy = e.clientY - dragRef.current.lastY;
-          dragRef.current.lastX = e.clientX;
-          dragRef.current.lastY = e.clientY;
-          setRot((prev) => ({ x: prev.x + dy * 0.012, y: prev.y + dx * 0.012 }));
-        }}
-        onPointerUp={() => {
-          dragRef.current.active = false;
-        }}
-        onPointerLeave={() => {
-          dragRef.current.active = false;
-        }}
-        className="w-full h-72 rounded-xl bg-slate-950 border border-slate-800 cursor-grab active:cursor-grabbing touch-none"
-      />
-      <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
-        Kéo chuột hoặc vuốt trên màn hình để xoay mô hình phân tử 3D theo mọi góc độ
-      </p>
-    </div>
-  );
-}
+type LibraryTab =
+  | 'periodic'
+  | 'organic'
+  | 'processes'
+  | 'solubility'
+  | 'electrochem'
+  | 'formulas'
+  | 'molecules'
+  | 'life';
 
 export function ChemistryLibraryView() {
   const [tab, setTab] = useState<LibraryTab>('periodic');
   const [searchQuery, setSearchQuery] = useState('');
   const [familyFilter, setFamilyFilter] = useState<PeriodicElement['family'] | 'all'>('all');
   const [selectedEl, setSelectedEl] = useState<PeriodicElement>(PERIODIC_ELEMENTS[5]); // Carbon
-  const [selectedMolId, setSelectedMolId] = useState<string>(MOLECULES_3D[4].id); // Benzene
+  const [selectedMolId, setSelectedMolId] = useState<string>('c6h6'); // Benzene
+  const [molCategory, setMolCategory] = useState<Molecule3DCategory | 'all'>('all');
+  const [molSearch, setMolSearch] = useState('');
 
   const filteredElements = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -193,8 +73,34 @@ export function ChemistryLibraryView() {
     return map;
   }, []);
 
-  const activeMolecule =
-    MOLECULES_3D.find((m) => m.id === selectedMolId) || MOLECULES_3D[0];
+  const filteredMolecules = useMemo(() => {
+    const q = molSearch.trim().toLowerCase();
+    return ALL_MOLECULES_3D.filter((m) => {
+      if (molCategory !== 'all' && m.category !== molCategory) return false;
+      if (!q) return true;
+      return (
+        m.name.toLowerCase().includes(q) ||
+        m.formula.toLowerCase().includes(q) ||
+        m.geometry.toLowerCase().includes(q)
+      );
+    });
+  }, [molCategory, molSearch]);
+
+  const activeMolecule = useMemo(
+    () =>
+      filteredMolecules.find((m) => m.id === selectedMolId) ||
+      filteredMolecules[0] ||
+      ALL_MOLECULES_3D[0],
+    [filteredMolecules, selectedMolId]
+  );
+
+  const activeMolIdx = filteredMolecules.findIndex((m) => m.id === activeMolecule.id);
+  const stepMolecule = (delta: number) => {
+    if (filteredMolecules.length <= 1) return;
+    const next =
+      filteredMolecules[(activeMolIdx + delta + filteredMolecules.length) % filteredMolecules.length];
+    if (next) setSelectedMolId(next.id);
+  };
 
   return (
     <div className="space-y-6">
@@ -204,15 +110,17 @@ export function ChemistryLibraryView() {
           Thư viện Hóa học trực quan
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Tra cứu nhanh bảng tuần hoàn tương tác, bảng tính tan, dãy điện hóa chuẩn, công thức tính nhanh, mô hình phân tử 3D và ứng dụng thực tiễn.
+          Tra cứu bảng tuần hoàn tương tác, công thức cấu tạo hợp chất hữu cơ, chu trình sản xuất công nghiệp, bảng tính tan, dãy điện hóa chuẩn và mô hình 3D.
         </p>
       </div>
 
       {/* Sub-navigation Tabs */}
-      <div className="flex items-center gap-1 p-1 rounded-xl bg-sky-100/75 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 overflow-x-auto">
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-sky-100/75 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 overflow-x-auto no-scrollbar">
         {(
           [
             { id: 'periodic', label: 'Bảng tuần hoàn', icon: Atom },
+            { id: 'organic', label: 'Công thức cấu tạo hữu cơ', icon: Hexagon },
+            { id: 'processes', label: 'Chu trình sản xuất', icon: Factory },
             { id: 'solubility', label: 'Bảng tính tan', icon: Grid3x3 },
             { id: 'electrochem', label: 'Dãy điện hóa E°', icon: Zap },
             { id: 'formulas', label: 'Công thức nhanh', icon: Calculator },
@@ -227,7 +135,7 @@ export function ChemistryLibraryView() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 active
                   ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -270,9 +178,12 @@ export function ChemistryLibraryView() {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 lg:gap-6 items-start">
             {/* 18-Column Grid */}
-            <div className="xl:col-span-8 p-4 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs overflow-x-auto">
+            <div className="xl:col-span-8 p-3 sm:p-4 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs overflow-x-auto">
+              <p className="md:hidden mb-2 text-[11px] font-medium text-sky-700 dark:text-cyan-400">
+                Vuốt ngang để xem đầy đủ 18 nhóm nguyên tố →
+              </p>
               <div className="min-w-[740px] space-y-1.5">
                 <div className="grid grid-cols-18 gap-1 text-center text-[10px] font-mono text-slate-400 pb-1">
                   {Array.from({ length: 18 }, (_, i) => (
@@ -319,7 +230,7 @@ export function ChemistryLibraryView() {
             </div>
 
             {/* Selected Element Inspector */}
-            <aside className="xl:col-span-4 p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-4">
+            <aside className="xl:col-span-4 xl:sticky xl:top-20 p-4 sm:p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -379,7 +290,7 @@ export function ChemistryLibraryView() {
 
       {/* TAB 2: SOLUBILITY TABLE */}
       {tab === 'solubility' && (
-        <div className="p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-4 overflow-x-auto">
+        <div className="p-4 sm:p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-4 overflow-x-auto">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
             <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
               Bảng tính tan của acid, base và muối trong nước (25°C)
@@ -391,11 +302,16 @@ export function ChemistryLibraryView() {
               <strong>–</strong>: Không tồn tại / bị thủy phân
             </span>
           </div>
+          <p className="md:hidden text-[11px] font-medium text-sky-700 dark:text-cyan-400">
+            Vuốt ngang bảng để tra cứu đầy đủ các gốc acid →
+          </p>
 
           <table className="w-full min-w-[600px] text-center text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
-                <th className="p-2.5 text-left font-bold text-slate-700 dark:text-slate-200">Cation \ Anion</th>
+                <th className="sticky left-0 z-10 bg-slate-50 dark:bg-slate-800 p-2.5 text-left font-bold text-slate-700 dark:text-slate-200">
+                  Cation \ Anion
+                </th>
                 {SOLUBILITY_ANIONS.map((an) => (
                   <th key={an} className="p-2.5 font-mono font-bold text-sky-800 dark:text-cyan-300">
                     <ChemText text={an} />
@@ -406,7 +322,7 @@ export function ChemistryLibraryView() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {SOLUBILITY_ROWS.map((row) => (
                 <tr key={row.cation} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="p-2.5 text-left font-mono font-bold text-slate-900 dark:text-white">
+                  <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 p-2.5 text-left font-mono font-bold text-slate-900 dark:text-white border-r border-slate-100 dark:border-slate-800">
                     <ChemText text={row.cation} />
                   </td>
                   {row.values.map((val, idx) => (
@@ -505,47 +421,156 @@ export function ChemistryLibraryView() {
 
       {/* TAB 5: INTERACTIVE 3D MOLECULES */}
       {tab === 'molecules' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 space-y-2.5">
-            {MOLECULES_3D.map((mol) => {
-              const active = mol.id === activeMolecule.id;
+        <div className="space-y-4">
+          {/* Header + Search */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Box className="w-5 h-5 text-sky-700 dark:text-cyan-400 shrink-0" />
+                <span>Thư viện Mô hình Phân tử 3D ({ALL_MOLECULES_3D.length} phân tử hữu cơ &amp; vô cơ)</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                Tương tác xoay 360°, phóng to thu nhỏ để quan sát hình học không gian, góc liên kết và các liên kết đơn – đôi – ba.
+              </p>
+            </div>
+            <div className="relative sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={molSearch}
+                onChange={(e) => setMolSearch(e.target.value)}
+                placeholder="Tìm Glucose, C2H4, Glycine..."
+                className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white"
+              />
+            </div>
+          </div>
+
+          {/* Scrollable Category Filter */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button
+              type="button"
+              onClick={() => setMolCategory('all')}
+              className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                molCategory === 'all'
+                  ? 'bg-sky-700 border-sky-700 text-white'
+                  : 'bg-white dark:bg-slate-900 border-sky-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-sky-400'
+              }`}
+            >
+              Tất cả ({ALL_MOLECULES_3D.length})
+            </button>
+            {(Object.keys(MOLECULE_3D_CATEGORY_LABELS) as Molecule3DCategory[]).map((cat) => {
+              const cnt = ALL_MOLECULES_3D.filter((m) => m.category === cat).length;
+              const active = molCategory === cat;
               return (
                 <button
-                  key={mol.id}
+                  key={cat}
                   type="button"
-                  onClick={() => setSelectedMolId(mol.id)}
-                  className={`w-full p-4 rounded-xl border text-left transition-colors ${
+                  onClick={() => setMolCategory(cat)}
+                  className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-sky-700 text-white border-sky-700 shadow-xs'
-                      : 'bg-white/95 dark:bg-slate-900 border-sky-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-sky-500 shadow-2xs'
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-white dark:bg-slate-900 border-sky-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-sky-400'
                   }`}
                 >
-                  <p className={`text-xs font-mono ${active ? 'text-cyan-200' : 'text-sky-700 dark:text-cyan-400'}`}>
-                    <ChemText text={mol.formula} /> · {mol.geometry}
-                  </p>
-                  <p className="font-display text-sm font-bold mt-0.5">{mol.name}</p>
+                  {MOLECULE_3D_CATEGORY_LABELS[cat]} ({cnt})
                 </button>
               );
             })}
           </div>
 
-          <div className="lg:col-span-8 p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                  {activeMolecule.name} (<ChemText text={activeMolecule.formula} />)
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Hình học không gian: {activeMolecule.geometry} · Góc liên kết: {activeMolecule.angle}
-                </p>
+          {/* Mobile Compact Molecule Selector */}
+          <div className="lg:hidden flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Phân tử trước"
+              onClick={() => stepMolecule(-1)}
+              className="w-11 h-11 shrink-0 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-slate-700 dark:text-slate-200"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <select
+              aria-label="Chọn mô hình 3D"
+              value={activeMolecule.id}
+              onChange={(e) => setSelectedMolId(e.target.value)}
+              className="flex-1 min-w-0 h-11 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-900 dark:text-white"
+            >
+              {filteredMolecules.map((m, i) => (
+                <option key={m.id} value={m.id}>
+                  {i + 1}. {m.name} ({m.formula})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-label="Phân tử tiếp theo"
+              onClick={() => stepMolecule(1)}
+              className="w-11 h-11 shrink-0 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-slate-700 dark:text-slate-200"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Desktop Scrollable Molecule Picker */}
+            <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-20 space-y-2 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
+              {filteredMolecules.length === 0 ? (
+                <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 text-center">
+                  Không tìm thấy mô hình phù hợp.
+                </div>
+              ) : (
+                filteredMolecules.map((mol) => {
+                  const active = mol.id === activeMolecule.id;
+                  return (
+                    <button
+                      key={mol.id}
+                      type="button"
+                      onClick={() => setSelectedMolId(mol.id)}
+                      className={`w-full p-3.5 rounded-xl border text-left transition-colors ${
+                        active
+                          ? 'bg-sky-700 text-white border-sky-700 shadow-xs'
+                          : 'bg-white/95 dark:bg-slate-900 border-sky-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-sky-500 shadow-2xs'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className={`text-[11px] font-mono font-bold ${active ? 'text-cyan-200' : 'text-sky-700 dark:text-cyan-400'}`}>
+                          <ChemText text={mol.formula} />
+                        </p>
+                        <span className={`text-[10px] ${active ? 'text-sky-100' : 'text-slate-400'}`}>
+                          Lớp {mol.grade}
+                        </span>
+                      </div>
+                      <p className="font-display text-sm font-bold mt-0.5">{mol.name}</p>
+                      <p className={`text-[11px] mt-0.5 truncate ${active ? 'text-sky-100' : 'text-slate-500 dark:text-slate-400'}`}>
+                        {mol.geometry}
+                      </p>
+                    </button>
+                  );
+                })
+              )}
+            </aside>
+
+            {/* Right Interactive 3D Stage */}
+            <div className="lg:col-span-8 p-4 sm:p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-sky-700 dark:text-cyan-400">
+                    Hóa học lớp {activeMolecule.grade} · {MOLECULE_3D_CATEGORY_LABELS[activeMolecule.category]}
+                  </p>
+                  <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white mt-0.5">
+                    {activeMolecule.name} (<ChemText text={activeMolecule.formula} />)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Hình học không gian: <strong className="text-slate-700 dark:text-slate-200">{activeMolecule.geometry}</strong> · Góc liên kết: <strong className="text-slate-700 dark:text-slate-200">{activeMolecule.angle}</strong>
+                  </p>
+                </div>
               </div>
+
+              <Molecule3DViewer molecule={activeMolecule} heightClass="h-72 sm:h-96" />
+
+              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                <ChemText text={activeMolecule.description} />
+              </p>
             </div>
-
-            <Molecule3DCanvas molecule={activeMolecule} />
-
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              <ChemText text={activeMolecule.description} />
-            </p>
           </div>
         </div>
       )}
@@ -575,6 +600,11 @@ export function ChemistryLibraryView() {
           ))}
         </div>
       )}
+      {/* TAB: ORGANIC STRUCTURAL FORMULAS */}
+      {tab === 'organic' && <OrganicStructuresTab />}
+
+      {/* TAB: INDUSTRIAL PRODUCTION CYCLES */}
+      {tab === 'processes' && <IndustrialProcessesTab />}
     </div>
   );
 }

@@ -515,11 +515,11 @@ export function ManagementView({
         </div>
 
         {/* Role-aware Tabs */}
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-sky-100/70 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-sky-100/70 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 overflow-x-auto no-scrollbar max-w-full">
           <button
             type="button"
             onClick={() => setTab('profile')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
+            className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
               tab === 'profile'
                 ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400'
@@ -532,7 +532,7 @@ export function ManagementView({
               <button
                 type="button"
                 onClick={() => setTab('teacher-class')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                   tab === 'teacher-class'
                     ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400'
@@ -543,7 +543,7 @@ export function ManagementView({
               <button
                 type="button"
                 onClick={() => setTab('teacher-content')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                   tab === 'teacher-content'
                     ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400'
@@ -557,7 +557,7 @@ export function ManagementView({
             <button
               type="button"
               onClick={() => setTab('admin')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                 tab === 'admin'
                   ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'

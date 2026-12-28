@@ -29,7 +29,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
 import { DashboardView } from './components/DashboardView';
 import { CurriculumView } from './components/CurriculumView';
-import { ChemAiTutorView } from './components/ChemAiTutorView';
 import { ExamCenterView } from './components/ExamCenterView';
 import { VirtualLabView } from './components/VirtualLabView';
 import { ChemistryLibraryView } from './components/ChemistryLibraryView';
@@ -56,8 +55,6 @@ export default function App() {
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(10);
   const [selectedTextbook, setSelectedTextbook] = useState<TextbookId>('kntt');
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
-  const [aiInitialPrompt, setAiInitialPrompt] = useState<string | null>(null);
-  const [aiInitialGrade, setAiInitialGrade] = useState<GradeLevel | undefined>(undefined);
 
   const [examResults, setExamResults] = useState<ExamResultRecord[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
@@ -299,12 +296,6 @@ export default function App() {
     }
   };
 
-  const handleAskAi = (prompt: string, grade: GradeLevel) => {
-    setAiInitialPrompt(prompt);
-    setAiInitialGrade(grade);
-    setActiveSection('ai-tutor');
-  };
-
   const handleJoinedClassroom = async (classroomId: string) => {
     try {
       const existing: string[] = JSON.parse(localStorage.getItem(JOINED_CLASSES_STORAGE) || '[]');
@@ -345,7 +336,7 @@ export default function App() {
           </div>
         )}
 
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 lg:py-8">
           {activeSection === 'dashboard' && (
             <DashboardView
               userProfile={userProfile}
@@ -377,18 +368,6 @@ export default function App() {
               completedLessonIds={userProfile?.completedLessonIds ?? []}
               approvedCustomLessons={approvedLessons}
               onCompleteLesson={(id, xp) => void handleCompleteLesson(id, xp)}
-              onAskAiAboutLesson={handleAskAi}
-            />
-          )}
-
-          {activeSection === 'ai-tutor' && (
-            <ChemAiTutorView
-              userProfile={userProfile}
-              examResults={examResults}
-              initialPrompt={aiInitialPrompt}
-              initialGrade={aiInitialGrade}
-              onClearInitialPrompt={() => setAiInitialPrompt(null)}
-              onAwardXp={(xp, badge) => void handleAwardXp(xp, badge)}
             />
           )}
 
@@ -398,7 +377,6 @@ export default function App() {
               customQuestions={customQuestions}
               examResults={examResults}
               onSubmitExamResult={handleSubmitExamResult}
-              onAskAiExplain={handleAskAi}
             />
           )}
 
@@ -431,8 +409,8 @@ export default function App() {
         </main>
 
         {/* Clean Quiet Footer */}
-        <footer className="border-t border-sky-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-950/90 backdrop-blur-md mt-12">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
+        <footer className="border-t border-sky-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-950/90 backdrop-blur-md mt-8 sm:mt-12 pb-20 md:pb-0">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left text-xs text-slate-600 dark:text-slate-400">
             <p className="font-semibold text-sky-950 dark:text-slate-200">
               CHEMISTRY AI – Học Hóa Thông Minh 10–11–12 · Chương trình GDPT 2018
             </p>
@@ -442,7 +420,7 @@ export default function App() {
 
         {/* Subtle Non-Intrusive Toast Notification */}
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl bg-slate-900 dark:bg-sky-700 text-white text-xs font-semibold shadow-lg border border-slate-700 dark:border-sky-500">
+          <div className="fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 sm:max-w-sm px-4 py-3 rounded-xl bg-slate-900 dark:bg-sky-700 text-white text-xs font-semibold shadow-lg border border-slate-700 dark:border-sky-500">
             {toast}
           </div>
         )}

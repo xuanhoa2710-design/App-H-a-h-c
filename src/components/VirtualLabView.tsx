@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   FlaskConical,
@@ -24,6 +26,30 @@ import {
   type Grade11SimParams,
 } from './lab/Grade11Simulations';
 import { Grade12SimulationStage, type Grade12SimParams } from './lab/Grade12Simulations';
+import { ExtraLabSimStage, type ExtraLabSimParams } from './lab/ExtraTextbookSims';
+
+const EXTRA_SIM_IDS = new Set([
+  'g10-hcl-metals',
+  'g10-rate-surface-pressure',
+  'g10-iodine-sublimation',
+  'g11-hno3-copper',
+  'g11-ester-extraction',
+  'g11-alkane-combustion',
+  'g12-aminoacid-amphoteric',
+  'g12-cell-battery-compare',
+  'g12-na2co3-nahco3-thermal',
+]);
+
+const DEFAULT_EXTRA: ExtraLabSimParams = {
+  hclSample: 'Mg',
+  vantHoffTemp: 30,
+  vantHoffCompressed: false,
+  iodineMode: 'sublimation',
+  hno3Conc: 'conc',
+  sepMode: 'extraction',
+  galvaniPair: 'Mg-Cu',
+  thermalSalt: 'NaHCO3',
+};
 
 interface VirtualLabViewProps {
   onAwardXp: (xp: number, badge?: string) => void;
@@ -116,6 +142,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
   const [g10Params, setG10Params] = useState<Grade10SimParams>(DEFAULT_G10);
   const [g11Params, setG11Params] = useState<Grade11SimParams>(DEFAULT_G11);
   const [g12Params, setG12Params] = useState<Grade12SimParams>(DEFAULT_G12);
+  const [extraParams, setExtraParams] = useState<ExtraLabSimParams>(DEFAULT_EXTRA);
 
   // Post-lab interactive practice
   const [equationInput, setEquationInput] = useState('');
@@ -225,20 +252,33 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
   };
 
   const headerInfo = GRADE_LAB_HEADERS[selectedGrade];
+  const currentExpIdx = Math.max(
+    0,
+    gradeExperiments.findIndex((item) => item.id === exp.id)
+  );
+
+  const handleStepExperiment = (delta: number) => {
+    if (gradeExperiments.length <= 1) return;
+    const nextIdx = (currentExpIdx + delta + gradeExperiments.length) % gradeExperiments.length;
+    const target = gradeExperiments[nextIdx];
+    if (target) {
+      handleSelectExperiment(target.id, target.defaultActive);
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Top Interactive Simulation Lab Banner (Inspired by Dynamic Simulation Suite) */}
-      <section className="rounded-2xl bg-slate-900 dark:bg-slate-950 border border-slate-800 p-5 sm:p-6 text-white shadow-sm space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      {/* Top Interactive Simulation Lab Banner (Responsive for Mobile + Desktop) */}
+      <section className="rounded-2xl bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 sm:p-6 text-white shadow-sm space-y-3.5 sm:space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-cyan-300 text-xs font-semibold">
-              <FlaskConical className="w-4 h-4 shrink-0" />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-cyan-300 text-[11px] sm:text-xs font-semibold">
+              <FlaskConical className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>{headerInfo.programNote}</span>
               <span aria-hidden="true">·</span>
-              <span>{VIRTUAL_LAB_EXPERIMENTS.length} thí nghiệm mô phỏng SGK 10–11–12</span>
+              <span>{VIRTUAL_LAB_EXPERIMENTS.length} thí nghiệm mô phỏng</span>
             </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <h1 className="font-display text-lg sm:text-2xl font-bold text-white tracking-tight">
               {headerInfo.heading}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl">
@@ -247,7 +287,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
           </div>
 
           {/* Grade Segmented Switcher */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-800/90 border border-slate-700 self-start lg:self-center shrink-0">
+          <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-800/90 border border-slate-700 w-full sm:w-auto lg:self-center shrink-0">
             {([10, 11, 12] as GradeLevel[]).map((g) => {
               const active = selectedGrade === g;
               return (
@@ -255,7 +295,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
                   key={g}
                   type="button"
                   onClick={() => handleSelectGrade(g)}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-sky-600 text-white shadow-xs'
                       : 'text-slate-300 hover:text-white hover:bg-slate-700/70'
@@ -268,8 +308,51 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
           </div>
         </div>
 
-        {/* 5 Numbered Simulation Tabs for Selected Grade */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        {/* Mobile Compact Experiment Picker (keeps simulation stage above the fold on phones) */}
+        <div className="md:hidden space-y-2 pt-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-400">
+            <span>Chọn thí nghiệm lớp {selectedGrade}:</span>
+            <span className="font-mono text-cyan-300 tabular-nums">
+              {currentExpIdx + 1} / {gradeExperiments.length}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Thí nghiệm trước"
+              onClick={() => handleStepExperiment(-1)}
+              className="w-11 h-11 shrink-0 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 active:scale-95"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <select
+              aria-label="Danh sách thí nghiệm mô phỏng"
+              value={exp.id}
+              onChange={(e) => {
+                const picked = gradeExperiments.find((item) => item.id === e.target.value);
+                if (picked) handleSelectExperiment(picked.id, picked.defaultActive);
+              }}
+              className="flex-1 min-w-0 h-11 rounded-xl bg-slate-800 border border-slate-600 px-3 text-xs font-semibold text-white focus:border-cyan-400"
+            >
+              {gradeExperiments.map((item) => (
+                <option key={item.id} value={item.id} className="bg-slate-900 text-white">
+                  {item.tabLabel}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-label="Thí nghiệm tiếp theo"
+              onClick={() => handleStepExperiment(1)}
+              className="w-11 h-11 shrink-0 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 active:scale-95"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop & Tablet Full Numbered Simulation Tabs */}
+        <div className="hidden md:flex flex-wrap items-center gap-2 pt-1">
           {gradeExperiments.map((item) => {
             const active = item.id === exp.id;
             return (
@@ -291,11 +374,11 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
       </section>
 
       {/* Main Two-Zone Educational Sandbox Layout (Stage 65% + Control & Knowledge Deck 35%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT STAGE: Interactive Animated Diagram Canvas */}
-        <div className="lg:col-span-8 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-sky-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+        {/* LEFT STAGE: Interactive Animated Diagram Canvas (Sticky on desktop) */}
+        <div className="lg:col-span-8 lg:sticky lg:top-20 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+          <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-sky-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 <ChemText text={exp.diagramTitle} />
               </h2>
@@ -303,7 +386,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
                 {exp.chapterLabel}
               </p>
             </div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold shrink-0">
               {isActive ? (
                 <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
                   <Play className="w-3.5 h-3.5 fill-current" />
@@ -319,44 +402,57 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
           </div>
 
           {/* Interactive SVG Stage */}
-          <div className="p-4 sm:p-6 bg-white dark:bg-slate-950/60 flex items-center justify-center min-h-[340px] sm:min-h-[430px]">
+          <div className="p-2.5 sm:p-6 bg-white dark:bg-slate-950/60 flex items-center justify-center min-h-[250px] sm:min-h-[380px] lg:min-h-[430px]">
             <div className="w-full max-w-[660px]">
-              {exp.grade === 10 && (
-                <Grade10SimulationStage
+              {EXTRA_SIM_IDS.has(exp.id) ? (
+                <ExtraLabSimStage
                   simId={exp.id}
                   phase={phase}
                   progress={progress}
                   isActive={isActive}
                   showLabels={showLabels}
-                  params={g10Params}
+                  params={extraParams}
                 />
-              )}
-              {exp.grade === 11 && (
-                <Grade11SimulationStage
-                  simId={exp.id}
-                  phase={phase}
-                  progress={progress}
-                  isActive={isActive}
-                  showLabels={showLabels}
-                  params={g11Params}
-                />
-              )}
-              {exp.grade === 12 && (
-                <Grade12SimulationStage
-                  simId={exp.id}
-                  phase={phase}
-                  progress={progress}
-                  isActive={isActive}
-                  showLabels={showLabels}
-                  params={g12Params}
-                />
+              ) : (
+                <>
+                  {exp.grade === 10 && (
+                    <Grade10SimulationStage
+                      simId={exp.id}
+                      phase={phase}
+                      progress={progress}
+                      isActive={isActive}
+                      showLabels={showLabels}
+                      params={g10Params}
+                    />
+                  )}
+                  {exp.grade === 11 && (
+                    <Grade11SimulationStage
+                      simId={exp.id}
+                      phase={phase}
+                      progress={progress}
+                      isActive={isActive}
+                      showLabels={showLabels}
+                      params={g11Params}
+                    />
+                  )}
+                  {exp.grade === 12 && (
+                    <Grade12SimulationStage
+                      simId={exp.id}
+                      phase={phase}
+                      progress={progress}
+                      isActive={isActive}
+                      showLabels={showLabels}
+                      params={g12Params}
+                    />
+                  )}
+                </>
               )}
             </div>
           </div>
         </div>
 
         {/* RIGHT DECK: Bảng điều khiển & Kiến thức */}
-        <aside className="lg:col-span-4 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs p-5 space-y-4">
+        <aside className="lg:col-span-4 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
             <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
               Bảng điều khiển & Kiến thức
@@ -369,7 +465,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
             <button
               type="button"
               onClick={() => setIsActive((prev) => !prev)}
-              className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[40px] px-3 sm:px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors truncate ${
                 isActive
                   ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-2xs'
                   : 'bg-sky-700 hover:bg-sky-800 text-white shadow-2xs'
@@ -380,7 +476,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Đặt lại</span>
@@ -1506,6 +1602,206 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
                   </button>
                 </div>
               )}
+            </div>
+          )}
+
+          {exp.id === 'g10-hcl-metals' && (
+            <div className="grid grid-cols-4 gap-1.5 pt-1">
+              {(['Mg', 'Fe', 'Cu', 'CaCO3'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => {
+                    setExtraParams((p) => ({ ...p, hclSample: m }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-bold border ${
+                    extraParams.hclSample === m
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <ChemText text={m} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g10-rate-surface-pressure' && (
+            <div className="space-y-2 pt-1">
+              <div className="grid grid-cols-4 gap-1.5">
+                {([20, 30, 40, 50] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setExtraParams((p) => ({ ...p, vantHoffTemp: t }))}
+                    className={`py-1.5 rounded-lg text-xs font-bold border ${
+                      extraParams.vantHoffTemp === t
+                        ? t >= 40
+                          ? 'bg-rose-600 border-rose-600 text-white'
+                          : 'bg-sky-700 border-sky-700 text-white'
+                        : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {t} °C
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setExtraParams((p) => ({ ...p, vantHoffCompressed: !p.vantHoffCompressed }))}
+                className={`w-full py-2 rounded-lg text-xs font-semibold border ${
+                  extraParams.vantHoffCompressed
+                    ? 'bg-indigo-700 border-indigo-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {extraParams.vantHoffCompressed ? 'Đang nén 2,0 atm — Nhấn để thả piston' : 'Nén piston (Tăng áp suất 2,0 atm)'}
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g10-iodine-sublimation' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'sublimation', label: 'Thăng hoa I₂' },
+                  { id: 'extract-br2', label: 'Chiết Br₂' },
+                  { id: 'extract-i2', label: 'Chiết I₂' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setExtraParams((p) => ({ ...p, iodineMode: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    extraParams.iodineMode === item.id
+                      ? 'bg-purple-700 border-purple-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-hno3-copper' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExtraParams((p) => ({ ...p, hno3Conc: 'conc' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  extraParams.hno3Conc === 'conc'
+                    ? 'bg-amber-700 border-amber-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                HNO₃ đặc (Khí NO₂)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExtraParams((p) => ({ ...p, hno3Conc: 'dilute' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  extraParams.hno3Conc === 'dilute'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                HNO₃ loãng (Khí NO)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g11-ester-extraction' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExtraParams((p) => ({ ...p, sepMode: 'extraction' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  extraParams.sepMode === 'extraction'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Phễu chiết lỏng – lỏng
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExtraParams((p) => ({ ...p, sepMode: 'distillation' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  extraParams.sepMode === 'distillation'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Chưng cất Ethanol
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g12-cell-battery-compare' && (
+            <div className="grid grid-cols-4 gap-1.5 pt-1">
+              {(['Mg-Cu', 'Zn-Cu', 'Fe-Cu', 'Cu-Ag'] as const).map((pair) => (
+                <button
+                  key={pair}
+                  type="button"
+                  onClick={() => setExtraParams((p) => ({ ...p, galvaniPair: pair }))}
+                  className={`py-2 rounded-lg text-xs font-mono font-bold border ${
+                    extraParams.galvaniPair === pair
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {pair}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g12-na2co3-nahco3-thermal' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {(['NaHCO3', 'Na2CO3'] as const).map((salt) => (
+                <button
+                  key={salt}
+                  type="button"
+                  onClick={() => {
+                    setExtraParams((p) => ({ ...p, thermalSalt: salt }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                    extraParams.thermalSalt === salt
+                      ? salt === 'NaHCO3'
+                        ? 'bg-rose-600 border-rose-600 text-white'
+                        : 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <ChemText text={salt === 'NaHCO3' ? 'NaHCO3 (Kém bền)' : 'Na2CO3 (Bền nhiệt)'} />
+                </button>
+              ))}
             </div>
           )}
 

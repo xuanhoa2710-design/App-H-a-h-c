@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
-  Bot,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   GitBranch,
   Lightbulb,
+  List,
   PlayCircle,
   Target,
 } from 'lucide-react';
@@ -28,7 +29,6 @@ interface CurriculumViewProps {
   completedLessonIds: string[];
   approvedCustomLessons: FirestoreCustomLesson[];
   onCompleteLesson: (lessonId: string, xpReward: number) => void;
-  onAskAiAboutLesson: (prompt: string, grade: GradeLevel) => void;
 }
 
 type LessonTab = 'theory' | 'mindmap' | 'video' | 'examples' | 'quiz';
@@ -42,7 +42,6 @@ export function CurriculumView({
   completedLessonIds,
   approvedCustomLessons,
   onCompleteLesson,
-  onAskAiAboutLesson,
 }: CurriculumViewProps) {
   const chapters = useMemo(() => {
     const baseChapters = getChaptersByGrade(selectedGrade);
@@ -74,7 +73,7 @@ export function CurriculumView({
           videoSummary: 'Tài liệu bổ sung đã được giáo viên kiểm duyệt và phê duyệt đưa vào thư viện chính thức.',
           videoUrl: cl.videoUrl || undefined,
           examples: cl.examples
-            ? [{ title: 'Ví dụ minh họa do giáo viên biên soạn', problem: cl.examples, solution: 'Xem phần phân tích chi tiết cùng giáo viên hoặc hỏi Chem AI Tutor.' }]
+            ? [{ title: 'Ví dụ minh họa do giáo viên biên soạn', problem: cl.examples, solution: 'Xem phần phân tích chi tiết và trao đổi thêm cùng giáo viên bộ môn.' }]
             : [],
           practiceExercises: ['Ôn tập kiến thức trọng tâm và làm đề luyện tập chương tương ứng.'],
           quiz: [],
@@ -101,6 +100,7 @@ export function CurriculumView({
   const [activeTab, setActiveTab] = useState<LessonTab>('theory');
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [mobileOutlineOpen, setMobileOutlineOpen] = useState(false);
 
   const activeLesson =
     allGradeLessons.find((l) => l.id === selectedLessonId) || allGradeLessons[0];
@@ -113,6 +113,7 @@ export function CurriculumView({
     setActiveTab('theory');
     setQuizAnswers({});
     setQuizSubmitted(false);
+    setMobileOutlineOpen(false);
   };
 
   const handleSelectLesson = (lessonId: string) => {
@@ -120,6 +121,7 @@ export function CurriculumView({
     setActiveTab('theory');
     setQuizAnswers({});
     setQuizSubmitted(false);
+    setMobileOutlineOpen(false);
   };
 
   const isCompleted = activeLesson ? completedLessonIds.includes(activeLesson.id) : false;
@@ -147,15 +149,15 @@ export function CurriculumView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
           {/* Grade Selector */}
-          <div className="inline-flex items-center p-1 rounded-lg bg-sky-100/70 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800">
+          <div className="grid grid-cols-3 sm:inline-flex items-center p-1 rounded-lg bg-sky-100/70 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 w-full sm:w-auto">
             {([10, 11, 12] as GradeLevel[]).map((g) => (
               <button
                 key={g}
                 type="button"
                 onClick={() => handleGradeChange(g)}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`min-h-[40px] sm:min-h-0 px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                   selectedGrade === g
                     ? 'bg-sky-700 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -167,16 +169,46 @@ export function CurriculumView({
           </div>
 
           {/* Textbook Metadata (KNTT only) */}
-          <span className="text-xs font-semibold text-sky-800 dark:text-cyan-300 whitespace-nowrap">
+          <span className="text-xs font-semibold text-sky-800 dark:text-cyan-300">
             Bộ sách: {TEXTBOOK_LABELS[selectedTextbook] ?? TEXTBOOK_LABELS.kntt}
           </span>
         </div>
       </div>
 
+      {/* Mobile Collapsible Lesson Picker (prevents scrolling past 7 chapters on phones) */}
+      <div className="lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileOutlineOpen((v) => !v)}
+          className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3 text-left"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <List className="w-4 h-4 text-sky-700 dark:text-cyan-400 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400">
+                Mục lục Hóa học {selectedGrade} ({allGradeLessons.length} bài)
+              </p>
+              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                {activeLesson ? <ChemText text={activeLesson.title} /> : 'Chọn bài học'}
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+              mobileOutlineOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+      </div>
+
       {/* Main Split: Left Chapter & Lesson Tree / Right Lesson Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Navigation Sidebar */}
-        <aside className="lg:col-span-4 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        {/* Left Navigation Sidebar (Collapsible on mobile, Sticky scrollable on desktop) */}
+        <aside
+          className={`${
+            mobileOutlineOpen ? 'block' : 'hidden'
+          } lg:block lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto space-y-3 lg:pr-1`}
+        >
           {chapters.map((chapter) => (
             <div
               key={chapter.id}
@@ -199,7 +231,7 @@ export function CurriculumView({
                       key={lesson.id}
                       type="button"
                       onClick={() => handleSelectLesson(lesson.id)}
-                      className={`w-full px-4 py-3 text-left flex items-start justify-between gap-2 transition-colors ${
+                      className={`w-full min-h-[48px] px-4 py-3 text-left flex items-start justify-between gap-2 transition-colors ${
                         active
                           ? 'bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-cyan-300'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'
@@ -232,15 +264,15 @@ export function CurriculumView({
         {/* Right Lesson Detail Workspace */}
         {activeLesson && (
           <div className="lg:col-span-8 space-y-6">
-            <div className="p-6 sm:p-8 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-6">
+            <div className="p-4 sm:p-6 lg:p-8 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-5 sm:space-y-6">
               {/* Lesson Header */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                 <div>
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Hóa học {activeLesson.grade} · {TEXTBOOK_LABELS[selectedTextbook]} · {activeLesson.durationMinutes} phút
-                    {activeLesson.isAiGenerated ? ' · Có hỗ trợ AI (đã được giáo viên kiểm duyệt)' : ''}
+                    {activeLesson.isAiGenerated ? ' · Đã được giáo viên kiểm duyệt' : ''}
                   </p>
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                  <h2 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
                     <ChemText text={activeLesson.title} />
                   </h2>
                 </div>
@@ -248,21 +280,8 @@ export function CurriculumView({
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      onAskAiAboutLesson(
-                        `Hãy giải thích bản chất và cho ví dụ thực tế về bài học: "${activeLesson.title}" (Hóa học lớp ${activeLesson.grade}).`,
-                        activeLesson.grade
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold transition-colors whitespace-nowrap"
-                  >
-                    <Bot className="w-3.5 h-3.5" />
-                    <span>Hỏi Chem AI</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => onCompleteLesson(activeLesson.id, 30)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap ${
+                    className={`min-h-[42px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap ${
                       isCompleted
                         ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
                         : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
@@ -275,7 +294,7 @@ export function CurriculumView({
               </div>
 
               {/* Lesson Tabs */}
-              <div className="flex items-center gap-1 p-1 rounded-lg bg-sky-100/70 dark:bg-slate-800/80 overflow-x-auto">
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-sky-100/70 dark:bg-slate-800/80 overflow-x-auto no-scrollbar">
                 {(
                   [
                     { id: 'theory', label: 'Mục tiêu & Lý thuyết', icon: BookOpen },
@@ -291,7 +310,7 @@ export function CurriculumView({
                       key={t.id}
                       type="button"
                       onClick={() => setActiveTab(t.id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         activeTab === t.id
                           ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-300 shadow-xs'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -479,19 +498,12 @@ export function CurriculumView({
                     {activeLesson.practiceExercises.map((prob, i) => (
                       <div
                         key={i}
-                        className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
                       >
-                        <p className="text-sm text-slate-700 dark:text-slate-300">
+                        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                           <strong className="text-slate-900 dark:text-white">Bài {i + 1}: </strong>
                           <ChemText text={prob} />
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => onAskAiAboutLesson(prob, activeLesson.grade)}
-                          className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-700 hover:text-white text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0"
-                        >
-                          Nhờ AI hướng dẫn giải
-                        </button>
                       </div>
                     ))}
                   </div>

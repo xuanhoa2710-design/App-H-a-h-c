@@ -39,7 +39,6 @@ interface ExamCenterViewProps {
   customQuestions: BankQuestion[];
   examResults: ExamResultRecord[];
   onSubmitExamResult: (result: Omit<ExamResultRecord, 'id' | 'createdAt'>) => Promise<void>;
-  onAskAiExplain: (prompt: string, grade: GradeLevel) => void;
 }
 
 const DRAFT_KEY = 'chemistry_ai_exam_draft_v1';
@@ -49,7 +48,6 @@ export function ExamCenterView({
   customQuestions,
   examResults,
   onSubmitExamResult,
-  onAskAiExplain,
 }: ExamCenterViewProps) {
   const [grade, setGrade] = useState<GradeLevel>(userProfile?.grade ?? 10);
   const [chapterId, setChapterId] = useState<string>('all');
@@ -257,27 +255,27 @@ export function ExamCenterView({
     return (
       <div className="space-y-6">
         {/* Exam Top Sticky Summary */}
-        <div className="p-5 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-xs text-cyan-300 font-medium">
+        <div className="sticky top-14 md:top-16 z-30 p-3.5 sm:p-5 rounded-2xl bg-slate-900/95 backdrop-blur-md text-white border border-slate-800 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-cyan-300 font-medium truncate">
               {EXAM_MODE_LABELS[activeExam.mode].label} · Tự động lưu câu trả lời
             </p>
-            <h1 className="font-display text-xl font-bold mt-0.5">
+            <h1 className="font-display text-base sm:text-xl font-bold mt-0.5 truncate">
               <ChemText text={activeExam.title} />
             </h1>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-4 shrink-0">
             {!submittedResult ? (
               <>
-                <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/10 font-mono text-sm font-bold tabular-nums">
-                  <Clock className="w-4 h-4 text-cyan-300" />
+                <div className="min-h-[42px] flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg bg-white/10 font-mono text-sm font-bold tabular-nums">
+                  <Clock className="w-4 h-4 text-cyan-300 shrink-0" />
                   <span>{formatTimer(secondsLeft)}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleGradeExam()}
-                  className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-sm font-bold whitespace-nowrap"
+                  className="min-h-[42px] flex-1 sm:flex-initial px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs sm:text-sm font-bold whitespace-nowrap"
                 >
                   Nộp bài ({answeredCount}/{activeExam.questions.length})
                 </button>
@@ -289,7 +287,7 @@ export function ExamCenterView({
                   setActiveExam(null);
                   setSubmittedResult(null);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold whitespace-nowrap"
+                className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Quay lại Ngân hàng đề</span>
@@ -451,18 +449,6 @@ export function ExamCenterView({
                       <strong>Giải thích chi tiết: </strong>
                       <ChemText text={q.explanation} />
                     </p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onAskAiExplain(
-                          `Giải thích kỹ hơn câu hỏi Hóa học lớp ${q.grade} này cho em: "${q.prompt}"`,
-                          q.grade
-                        )
-                      }
-                      className="text-xs font-semibold text-sky-700 dark:text-cyan-400 hover:underline"
-                    >
-                      Hỏi Chem AI phân tích sâu hơn câu này →
-                    </button>
                   </div>
                 )}
               </div>

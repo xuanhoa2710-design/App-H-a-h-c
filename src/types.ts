@@ -9,7 +9,6 @@ export type AiTutorMode = 'qa' | 'solve' | 'image' | 'tutor' | 'practice';
 export type AppSection =
   | 'dashboard'
   | 'curriculum'
-  | 'ai-tutor'
   | 'exams'
   | 'virtual-lab'
   | 'library'
