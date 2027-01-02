@@ -23,7 +23,6 @@ import {
 import { CURRICULUM_CHAPTERS, getAllBuiltInLessons } from '../data/curriculum';
 import { DAILY_CHEM_FACTS } from '../data/chemistryLibrary';
 import {
-  TEXTBOOK_LABELS,
   type AppSection,
   type ClassroomAssignmentRecord,
   type ExamResultRecord,
@@ -35,13 +34,19 @@ import { ChemText } from './ChemText';
 
 interface DashboardViewProps {
   userProfile: UserProfile | null;
+  localProgress: {
+    grade: GradeLevel;
+    xp: number;
+    completedLessonIds: string[];
+    badges: string[];
+  };
+  announcement?: string;
   examResults: ExamResultRecord[];
   leaderboard: LeaderboardEntry[];
   assignments: ClassroomAssignmentRecord[];
   onNavigate: (section: AppSection) => void;
   onSelectGrade: (grade: GradeLevel) => void;
   onOpenLesson: (grade: GradeLevel, lessonId: string) => void;
-  onSignIn: () => void;
 }
 
 const GRADE_CARDS: Array<{
@@ -80,17 +85,20 @@ const GRADE_CARDS: Array<{
 
 export function DashboardView({
   userProfile,
+  localProgress,
+  announcement,
   examResults,
   leaderboard,
   assignments,
   onNavigate,
   onSelectGrade,
   onOpenLesson,
-  onSignIn,
 }: DashboardViewProps) {
   const allLessons = getAllBuiltInLessons();
-  const completedIds = userProfile?.completedLessonIds ?? [];
-  const activeGrade: GradeLevel = userProfile?.grade ?? 10;
+  const completedIds = userProfile?.completedLessonIds ?? localProgress.completedLessonIds;
+  const activeGrade: GradeLevel = userProfile?.grade ?? localProgress.grade;
+  const currentXp = userProfile?.xp ?? localProgress.xp;
+  const currentBadges = userProfile?.badges ?? localProgress.badges;
   const gradeLessons = allLessons.filter((l) => l.grade === activeGrade);
   const currentLesson =
     gradeLessons.find((l) => !completedIds.includes(l.id)) || gradeLessons[0] || allLessons[0];
@@ -121,15 +129,15 @@ export function DashboardView({
     };
   });
 
-  const roleLabel =
-    userProfile?.role === 'admin'
-      ? 'Quản trị viên'
-      : userProfile?.role === 'teacher'
-      ? 'Giáo viên Hóa học'
-      : 'Học sinh THPT';
-
   return (
     <div className="space-y-7 sm:space-y-10">
+      {announcement && announcement.trim().length > 0 && (
+        <div className="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 text-xs sm:text-sm text-amber-950 dark:text-amber-200 flex items-center gap-2.5">
+          <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span className="font-medium">{announcement}</span>
+        </div>
+      )}
+
       {/* Hero Banner — Balanced 2-Column Split with Focal Anchor */}
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sky-900 via-sky-950 to-slate-900 text-white border border-sky-700/50 shadow-md">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
@@ -141,25 +149,20 @@ export function DashboardView({
 
               <div className="space-y-1.5">
                 <h1 className="font-display text-2xl sm:text-4xl lg:text-[2.6rem] font-extrabold leading-tight text-white max-w-2xl">
-                  {userProfile
-                    ? `Chào ${userProfile.displayName}, cùng làm chủ Hóa học lớp ${userProfile.grade}`
-                    : 'CHEMISTRY AI – Học Hóa Thông Minh 10–11–12'}
+                  CHEMISTRY AI – Học Hóa Thông Minh 10–11–12
                 </h1>
-                {!userProfile && (
-                  <p className="text-xs sm:text-sm font-medium text-cyan-200/95">
-                    created by Trương Xuân Hòa
-                  </p>
-                )}
+                <p className="text-xs sm:text-sm font-medium text-cyan-200/95">
+                  created by Trương Xuân Hòa
+                </p>
               </div>
 
               <p className="text-sm sm:text-lg text-sky-100/90 leading-relaxed max-w-xl">
                 Khám phá thế giới hóa học – Hiểu bản chất – Làm chủ tri thức. Kết hợp bài giảng chuẩn hóa, phòng thí nghiệm ảo mô phỏng động, ngân hàng trò chơi tương tác và luyện thi THPT.
               </p>
 
-              {userProfile && (
-                <p className="text-xs text-sky-200/90">
-                  {roleLabel} · Lớp {userProfile.grade} ({userProfile.className || 'Chưa cập nhật'}) ·{' '}
-                  {TEXTBOOK_LABELS[userProfile.textbook] ?? TEXTBOOK_LABELS.kntt}
+              {userProfile?.role === 'admin' && (
+                <p className="text-xs text-emerald-300 font-semibold">
+                  Đang bật chế độ Quản trị viên ({userProfile.displayName}) · Toàn quyền chỉnh sửa câu hỏi &amp; tính năng
                 </p>
               )}
             </div>
@@ -183,16 +186,14 @@ export function DashboardView({
                 <span>Vào học lớp {activeGrade}</span>
               </button>
 
-              {!userProfile && (
-                <button
-                  type="button"
-                  onClick={onSignIn}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-cyan-300 hover:text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>Đăng nhập lưu tiến độ</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('games')}
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-cyan-300 hover:text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>Chơi Trò chơi Hóa học</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
@@ -231,10 +232,10 @@ export function DashboardView({
         <div className="p-4 sm:p-5 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs">
           <p className="text-xs font-semibold text-sky-800/75 dark:text-slate-400">Điểm tích lũy XP</p>
           <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-extrabold text-sky-950 dark:text-white tabular-nums">
-            {(userProfile?.xp ?? 0).toLocaleString('vi-VN')} XP
+            {currentXp.toLocaleString('vi-VN')} XP
           </p>
           <p className="mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {(userProfile?.badges ?? []).length} huy hiệu đạt được
+            {currentBadges.length} huy hiệu đạt được
           </p>
         </div>
 
@@ -397,7 +398,7 @@ export function DashboardView({
                 Phòng thí nghiệm ảo
               </h4>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                48 thí nghiệm mô phỏng động bám sát SGK KNTT 10–11–12
+                66 thí nghiệm mô phỏng động bám sát SGK KNTT 10–11–12
               </p>
             </button>
 
@@ -411,7 +412,7 @@ export function DashboardView({
                 Thư viện trực quan
               </h4>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Bảng tuần hoàn, công thức cấu tạo hữu cơ, chu trình sản xuất &amp; 3D
+                Bảng tuần hoàn, công thức cấu tạo hữu cơ, chu trình động &amp; 34 mô hình 3D
               </p>
             </button>
 
@@ -425,7 +426,7 @@ export function DashboardView({
                 Trò chơi Hóa học
               </h4>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                100+ câu hỏi qua 6 trò chơi tương tác, tùy chỉnh dễ dàng
+                120+ câu hỏi qua 7 trò chơi tương tác, gồm Xác định nhanh số oxi hóa
               </p>
             </button>
           </div>

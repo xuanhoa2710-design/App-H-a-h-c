@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  Flame,
   Gamepad2,
   HelpCircle,
   Lightbulb,
@@ -25,6 +26,8 @@ import { GameBankEditor } from './GameBankEditor';
 
 interface ChemGamesViewProps {
   onAwardXp: (xp: number, badge?: string) => void;
+  isAdmin?: boolean;
+  openEditorToken?: number;
 }
 
 function normalizeAnswer(raw: string): string {
@@ -36,12 +39,29 @@ function normalizeAnswer(raw: string): string {
     .toUpperCase();
 }
 
-export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
+export const ChemGamesView: React.FC<ChemGamesViewProps> = ({
+  onAwardXp,
+  isAdmin = false,
+  openEditorToken = 0,
+}) => {
   const [bank, setBank] = useState<ChemGameBankData>(() => loadGameBank());
   const [viewMode, setViewMode] = useState<'play' | 'editor'>('play');
-  const [activeGame, setActiveGame] = useState<GameId>('millionaire');
+  const [activeGame, setActiveGame] = useState<GameId>('oxidation');
   const [gradeFilter, setGradeFilter] = useState<'all' | 10 | 11 | 12>('all');
   const [sessionXp, setSessionXp] = useState(0);
+
+  // Enforce Admin-only access to the editor
+  useEffect(() => {
+    if (!isAdmin && viewMode === 'editor') {
+      setViewMode('play');
+    }
+  }, [isAdmin, viewMode]);
+
+  useEffect(() => {
+    if (isAdmin && openEditorToken > 0) {
+      setViewMode('editor');
+    }
+  }, [isAdmin, openEditorToken]);
 
   const handleUpdateBank = (next: ChemGameBankData) => {
     setBank(next);
@@ -90,6 +110,12 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
     return matched.length > 0 ? matched : bank.crossword;
   }, [bank.crossword, gradeFilter]);
 
+  const oxidationList = useMemo(() => {
+    if (gradeFilter === 'all') return bank.oxidation;
+    const matched = bank.oxidation.filter((q) => q.grade === gradeFilter);
+    return matched.length > 0 ? matched : bank.oxidation;
+  }, [bank.oxidation, gradeFilter]);
+
   // 1. Millionaire state
   const [mIdx, setMIdx] = useState(0);
   const [mSelected, setMSelected] = useState<number | null>(null);
@@ -128,6 +154,18 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
   const [cwInputs, setCwInputs] = useState<Record<string, string>>({});
   const [cwChecked, setCwChecked] = useState(false);
 
+  // 7. Oxidation Number Quick ID state
+  const [oxMode, setOxMode] = useState<'practice' | 'speed'>('practice');
+  const [oxIdx, setOxIdx] = useState(0);
+  const [oxSelected, setOxSelected] = useState<number | null>(null);
+  const [oxScore, setOxScore] = useState(0);
+  const [oxStreak, setOxStreak] = useState(0);
+  const [oxBestStreak, setOxBestStreak] = useState(0);
+  const [oxSpeedRunning, setOxSpeedRunning] = useState(false);
+  const [oxSpeedTime, setOxSpeedTime] = useState(60);
+  const [oxSpeedDone, setOxSpeedDone] = useState(false);
+  const [oxLastFeedback, setOxLastFeedback] = useState<'correct' | 'wrong' | null>(null);
+
   // Keep indices safely within bounds whenever bank or gradeFilter changes
   useEffect(() => {
     setMIdx((prev) => Math.min(prev, Math.max(0, millionaireList.length - 1)));
@@ -164,6 +202,12 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
   }, [sprintList]);
 
   useEffect(() => {
+    setOxIdx((prev) => Math.min(prev, Math.max(0, oxidationList.length - 1)));
+    setOxSelected(null);
+    setOxLastFeedback(null);
+  }, [oxidationList]);
+
+  useEffect(() => {
     if (!sprintRunning) return;
     if (sprintTime <= 0) {
       setSprintRunning(false);
@@ -178,6 +222,22 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
     const timer = window.setInterval(() => setSprintTime((t) => t - 1), 1000);
     return () => window.clearInterval(timer);
   }, [sprintRunning, sprintTime, sprintScore, onAwardXp]);
+
+  useEffect(() => {
+    if (!oxSpeedRunning) return;
+    if (oxSpeedTime <= 0) {
+      setOxSpeedRunning(false);
+      setOxSpeedDone(true);
+      if (oxScore > 0) {
+        const earned = oxScore * 15 + oxBestStreak * 5;
+        setSessionXp((x) => x + earned);
+        onAwardXp(earned, oxScore >= 8 ? 'Cao thủ Số oxi hóa' : undefined);
+      }
+      return;
+    }
+    const timer = window.setInterval(() => setOxSpeedTime((t) => t - 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [oxSpeedRunning, oxSpeedTime, oxScore, oxBestStreak, onAwardXp]);
 
   const award = (xp: number, badge?: string) => {
     setSessionXp((x) => x + xp);
@@ -356,7 +416,75 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
     }
   };
 
-  const gamesMeta: { id: GameId; name: string; desc: string; count: number }[] = [
+  // --- Oxidation Number Quick ID handlers ---
+  const safeOxIdx = Math.min(oxIdx, Math.max(0, oxidationList.length - 1));
+  const currentOx = oxidationList[safeOxIdx];
+
+  const handleOxAnswer = (optionIdx: number) => {
+    if (!currentOx) return;
+    if (oxMode === 'practice') {
+      if (oxSelected !== null) return;
+      setOxSelected(optionIdx);
+      if (optionIdx === currentOx.ans) {
+        const nextStreak = oxStreak + 1;
+        setOxScore((s) => s + 1);
+        setOxStreak(nextStreak);
+        setOxBestStreak((b) => Math.max(b, nextStreak));
+        award(15, nextStreak >= 5 ? 'Cao thủ Số oxi hóa' : undefined);
+      } else {
+        setOxStreak(0);
+      }
+      return;
+    }
+
+    // Speed 60s mode: immediate advance with streak tracking
+    if (!oxSpeedRunning) return;
+    if (optionIdx === currentOx.ans) {
+      const nextStreak = oxStreak + 1;
+      setOxScore((s) => s + 1);
+      setOxStreak(nextStreak);
+      setOxBestStreak((b) => Math.max(b, nextStreak));
+      setOxLastFeedback('correct');
+    } else {
+      setOxStreak(0);
+      setOxLastFeedback('wrong');
+    }
+    setOxIdx((prev) => (prev + 1) % oxidationList.length);
+  };
+
+  const startOxSpeed = () => {
+    setOxMode('speed');
+    setOxSpeedTime(60);
+    setOxScore(0);
+    setOxStreak(0);
+    setOxBestStreak(0);
+    setOxSpeedDone(false);
+    setOxLastFeedback(null);
+    setOxIdx(Math.floor(Math.random() * Math.max(1, oxidationList.length)));
+    setOxSpeedRunning(true);
+  };
+
+  const switchOxMode = (mode: 'practice' | 'speed') => {
+    setOxMode(mode);
+    setOxSpeedRunning(false);
+    setOxSpeedDone(false);
+    setOxSelected(null);
+    setOxLastFeedback(null);
+    setOxScore(0);
+    setOxStreak(0);
+  };
+
+  const nextOxPractice = (random = false) => {
+    if (oxidationList.length === 0) return;
+    const next = random
+      ? Math.floor(Math.random() * oxidationList.length)
+      : (safeOxIdx + 1) % oxidationList.length;
+    setOxIdx(next);
+    setOxSelected(null);
+  };
+
+  const gamesMeta: { id: GameId; name: string; desc: string; count: number; isNew?: boolean }[] = [
+    { id: 'oxidation', name: 'Xác định số oxi hóa', desc: 'Tính nhanh & đua 60s', count: bank.oxidation.length, isNew: true },
     { id: 'millionaire', name: 'Triệu phú Hóa học', desc: 'Trắc nghiệm leo mốc điểm', count: bank.millionaire.length },
     { id: 'balance', name: 'Ghép phương trình', desc: 'Cân bằng hệ số phản ứng', count: bank.balance.length },
     { id: 'mystery', name: 'Nguyên tố bí ẩn', desc: 'Đoán nguyên tố qua 3 gợi ý', count: bank.mystery.length },
@@ -381,35 +509,37 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
               Đấu trường Trò chơi Hóa học
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Ngân hàng hiện có <strong className="text-slate-900 dark:text-white">{totalQuestions} câu hỏi</strong> trải đều 6 trò chơi. Giáo viên & học sinh có thể tự thêm, sửa hoặc xóa câu hỏi bất kỳ lúc nào.
+              Ngân hàng hiện có <strong className="text-slate-900 dark:text-white">{totalQuestions} câu hỏi</strong> trải đều 7 trò chơi tương tác, chơi tự do không cần đăng nhập.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
-            <div className="grid grid-cols-2 sm:inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1">
-              <button
-                onClick={() => setViewMode('play')}
-                className={`min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  viewMode === 'play'
-                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Chơi trò chơi</span>
-              </button>
-              <button
-                onClick={() => setViewMode('editor')}
-                className={`min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  viewMode === 'editor'
-                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Edit3 className="w-3.5 h-3.5 shrink-0" />
-                <span>Sửa ngân hàng ({totalQuestions})</span>
-              </button>
-            </div>
+            {isAdmin && (
+              <div className="grid grid-cols-2 sm:inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1">
+                <button
+                  onClick={() => setViewMode('play')}
+                  className={`min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    viewMode === 'play'
+                      ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Chơi trò chơi</span>
+                </button>
+                <button
+                  onClick={() => setViewMode('editor')}
+                  className={`min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    viewMode === 'editor'
+                      ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Admin sửa ({totalQuestions})</span>
+                </button>
+              </div>
+            )}
 
             {viewMode === 'play' && (
               <div className="flex items-center justify-center sm:justify-start gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2">
@@ -424,8 +554,8 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
         </div>
       </div>
 
-      {/* EDITOR MODE */}
-      {viewMode === 'editor' ? (
+      {/* EDITOR MODE (ADMIN ONLY) */}
+      {isAdmin && viewMode === 'editor' ? (
         <GameBankEditor
           bank={bank}
           activeGame={activeGame}
@@ -436,7 +566,7 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
       ) : (
         <>
           {/* Game Selector Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
             {gamesMeta.map((g) => {
               const active = activeGame === g.id;
               return (
@@ -450,13 +580,20 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className={`font-semibold text-sm ${active ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'}`}>
+                    <span className={`font-semibold text-sm leading-snug ${active ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'}`}>
                       {g.name}
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{g.desc}</div>
-                  <div className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 mt-2 tabular-nums">
-                    {g.count} câu hỏi
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
+                      {g.count} câu hỏi
+                    </span>
+                    {g.isNew && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                        Mới
+                      </span>
+                    )}
                   </div>
                 </button>
               );
@@ -481,14 +618,221 @@ export const ChemGamesView: React.FC<ChemGamesViewProps> = ({ onAwardXp }) => {
                 </button>
               ))}
             </div>
-            <button
-              onClick={() => setViewMode('editor')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline self-start sm:self-auto whitespace-nowrap"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              Sửa câu hỏi trò chơi này
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => setViewMode('editor')}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline self-start sm:self-auto whitespace-nowrap"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                Admin: Sửa câu hỏi trò chơi này
+              </button>
+            )}
           </div>
+
+          {/* GAME 7: OXIDATION NUMBER QUICK ID */}
+          {activeGame === 'oxidation' && currentOx && (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-5">
+              {/* Top Mode Switch & Stats */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                    Xác định nhanh số oxi hóa • {oxidationList.length} chất & ion chuẩn KNTT
+                  </span>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                    Tính nhanh số oxi hóa của nguyên tố trong hợp chất và ion
+                  </h3>
+                </div>
+                <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1 self-start sm:self-auto">
+                  <button
+                    onClick={() => switchOxMode('practice')}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      oxMode === 'practice'
+                        ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Luyện tập (có giải thích)
+                  </button>
+                  <button
+                    onClick={() => switchOxMode('speed')}
+                    className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      oxMode === 'speed'
+                        ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <Zap className="w-3.5 h-3.5" /> Đua tốc độ 60s
+                  </button>
+                </div>
+              </div>
+
+              {oxMode === 'speed' && !oxSpeedRunning && !oxSpeedDone ? (
+                <div className="text-center py-8 space-y-4">
+                  <Zap className="w-12 h-12 mx-auto text-blue-600 dark:text-blue-400" />
+                  <h4 className="text-xl font-bold text-slate-900 dark:text-white">
+                    Thử thách Số oxi hóa 60 giây
+                  </h4>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+                    Trả lời liên tiếp số oxi hóa của nguyên tố mục tiêu trong 60 giây. Chuỗi đúng liên tiếp (Combo) cộng thêm XP thưởng!
+                  </p>
+                  <button
+                    onClick={startOxSpeed}
+                    className="rounded-xl bg-blue-600 hover:bg-blue-700 px-6 py-3 text-sm font-semibold text-white"
+                  >
+                    Bắt đầu đua tốc độ 60s
+                  </button>
+                </div>
+              ) : oxMode === 'speed' && oxSpeedDone ? (
+                <div className="text-center py-8 space-y-4">
+                  <Trophy className="w-12 h-12 mx-auto text-amber-500" />
+                  <h4 className="text-2xl font-bold text-slate-900 dark:text-white">
+                    Hết giờ! Bạn xác định đúng {oxScore} chất
+                  </h4>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    Chuỗi đúng cao nhất: <strong className="text-orange-600 dark:text-orange-400">{oxBestStreak} liên tiếp</strong> • Thưởng:{' '}
+                    <strong className="text-amber-600 dark:text-amber-400">+{oxScore * 15 + oxBestStreak * 5} XP</strong>
+                  </p>
+                  <div className="flex items-center justify-center gap-2.5">
+                    <button
+                      onClick={startOxSpeed}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white"
+                    >
+                      <RotateCcw className="w-4 h-4" /> Chơi lại 60s
+                    </button>
+                    <button
+                      onClick={() => switchOxMode('practice')}
+                      className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      Về chế độ Luyện tập
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {/* Status Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+                      {oxMode === 'speed' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 px-3 py-1.5 text-sm font-bold text-rose-700 dark:text-rose-300 tabular-nums">
+                          <Clock className="w-4 h-4" /> {oxSpeedTime}s
+                        </span>
+                      ) : (
+                        <span className="uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                          Câu {safeOxIdx + 1} / {oxidationList.length} • Hóa học {currentOx.grade}
+                        </span>
+                      )}
+                      <span className="text-slate-600 dark:text-slate-300 tabular-nums">
+                        Đúng: <strong className="text-emerald-600 dark:text-emerald-400">{oxScore}</strong>
+                      </span>
+                      {oxStreak > 0 && (
+                        <span className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400 tabular-nums">
+                          <Flame className="w-3.5 h-3.5" /> Combo x{oxStreak}
+                        </span>
+                      )}
+                    </div>
+
+                    {oxMode === 'practice' && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => nextOxPractice(true)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        >
+                          <Shuffle className="w-3.5 h-3.5" /> Ngẫu nhiên
+                        </button>
+                        <button
+                          onClick={() => nextOxPractice(false)}
+                          className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        >
+                          Chất tiếp →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Formula Display Card */}
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-6 sm:p-8 text-center space-y-3">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Xác định số oxi hóa của nguyên tố
+                    </div>
+                    <div className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                      <ChemText text={currentOx.formula} />
+                    </div>
+                    <div className="inline-flex items-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-4 py-1.5 text-sm font-bold text-blue-700 dark:text-blue-300">
+                      Nguyên tố mục tiêu: <ChemText text={currentOx.targetElement} />
+                    </div>
+                    {oxMode === 'speed' && oxLastFeedback && (
+                      <div
+                        className={`text-xs font-bold ${
+                          oxLastFeedback === 'correct'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {oxLastFeedback === 'correct' ? '✓ Chuẩn xác! Tiếp tục nào!' : '✗ Chưa đúng — tập trung câu mới!'}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 4 Oxidation Number Options */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {currentOx.options.map((opt, idx) => {
+                      const isCorrect = idx === currentOx.ans;
+                      const isPicked = oxSelected === idx;
+                      let cls =
+                        'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 text-slate-900 dark:text-white';
+                      if (oxMode === 'practice' && oxSelected !== null) {
+                        if (isCorrect) {
+                          cls =
+                            'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200';
+                        } else if (isPicked) {
+                          cls =
+                            'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200';
+                        }
+                      }
+                      return (
+                        <button
+                          key={idx}
+                          disabled={oxMode === 'practice' && oxSelected !== null}
+                          onClick={() => handleOxAnswer(idx)}
+                          className={`min-h-[60px] rounded-xl border p-4 text-center font-mono text-xl font-extrabold transition-colors ${cls}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Algebraic Explanation in Practice Mode */}
+                  {oxMode === 'practice' && oxSelected !== null && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 p-4">
+                      <div className="space-y-1 text-sm">
+                        <div className="font-bold">
+                          {oxSelected === currentOx.ans ? (
+                            <span className="text-emerald-600 dark:text-emerald-400">
+                              Chính xác! Số oxi hóa là {currentOx.options[currentOx.ans]} (+15 XP)
+                            </span>
+                          ) : (
+                            <span className="text-rose-600 dark:text-rose-400">
+                              Chưa đúng — Đáp án đúng là {currentOx.options[currentOx.ans]}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                          <strong>Cách tính:</strong> <ChemText text={currentOx.explanation} />
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => nextOxPractice(false)}
+                        className="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white"
+                      >
+                        Chất tiếp theo →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* GAME 1: MILLIONAIRE */}
           {activeGame === 'millionaire' && currentMil && (

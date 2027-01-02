@@ -209,28 +209,26 @@ export function ExamCenterView({
       // ignore
     }
 
-    if (userProfile) {
-      setSaving(true);
-      try {
-        await onSubmitExamResult({
-          studentId: userProfile.uid,
-          studentName: userProfile.displayName,
-          grade: activeExam.grade,
-          mode: activeExam.mode,
-          title: activeExam.title,
-          topic: activeExam.questions[0]?.topic ?? `Hóa học ${activeExam.grade}`,
-          score,
-          correctCount,
-          totalCount,
-          durationSeconds,
-          weakTopics,
-          classroomId: '',
-          teacherId: '',
-          assignmentId: '',
-        });
-      } finally {
-        setSaving(false);
-      }
+    setSaving(true);
+    try {
+      await onSubmitExamResult({
+        studentId: userProfile?.uid ?? 'local-student',
+        studentName: userProfile?.displayName ?? 'Học sinh',
+        grade: activeExam.grade,
+        mode: activeExam.mode,
+        title: activeExam.title,
+        topic: activeExam.questions[0]?.topic ?? `Hóa học ${activeExam.grade}`,
+        score,
+        correctCount,
+        totalCount,
+        durationSeconds,
+        weakTopics,
+        classroomId: '',
+        teacherId: '',
+        assignmentId: '',
+      });
+    } finally {
+      setSaving(false);
     }
   };
 

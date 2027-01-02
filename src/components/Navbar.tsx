@@ -6,61 +6,75 @@ import {
   FlaskConical,
   Gamepad2,
   Library,
-  LogIn,
   LogOut,
   Menu,
   Moon,
+  Shield,
+  ShieldCheck,
   Sun,
-  UserCog,
   X,
 } from 'lucide-react';
+import type { AppFeatureConfig } from '../data/adminSettings';
 import type { AppSection, UserProfile } from '../types';
 
 interface NavbarProps {
   activeSection: AppSection;
   onNavigate: (section: AppSection) => void;
   userProfile: UserProfile | null;
-  authLoading: boolean;
-  onSignIn: () => void;
+  isAdmin: boolean;
+  featureConfig: AppFeatureConfig;
   onSignOut: () => void;
   darkMode: boolean;
   onToggleDark: () => void;
 }
 
-const PRIMARY_LINKS: Array<{
+const ALL_PRIMARY_LINKS: Array<{
   id: AppSection;
   label: string;
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
+  featureKey?: keyof Omit<AppFeatureConfig, 'announcement'>;
 }> = [
   { id: 'dashboard', label: 'Trang chủ', mobileLabel: 'Trang chủ', icon: Atom },
-  { id: 'curriculum', label: 'Bài học', mobileLabel: 'Bài học', icon: BookOpen },
-  { id: 'virtual-lab', label: 'Phòng lab', mobileLabel: 'Thí nghiệm', icon: FlaskConical },
-  { id: 'exams', label: 'Luyện thi', mobileLabel: 'Luyện thi', icon: FileCheck },
-  { id: 'games', label: 'Trò chơi', mobileLabel: 'Trò chơi', icon: Gamepad2 },
+  { id: 'curriculum', label: 'Bài học', mobileLabel: 'Bài học', icon: BookOpen, featureKey: 'enableCurriculum' },
+  { id: 'virtual-lab', label: 'Phòng lab', mobileLabel: 'Thí nghiệm', icon: FlaskConical, featureKey: 'enableVirtualLab' },
+  { id: 'exams', label: 'Luyện thi', mobileLabel: 'Luyện thi', icon: FileCheck, featureKey: 'enableExams' },
+  { id: 'games', label: 'Trò chơi', mobileLabel: 'Trò chơi', icon: Gamepad2, featureKey: 'enableGames' },
 ];
 
-const WORKSPACE_STRIP: Array<{ id: AppSection; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const ALL_WORKSPACE_STRIP: Array<{
+  id: AppSection;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  featureKey?: keyof Omit<AppFeatureConfig, 'announcement'>;
+}> = [
   { id: 'dashboard', label: 'Tổng quan', icon: Atom },
-  { id: 'curriculum', label: 'Kiến thức 10–11–12', icon: BookOpen },
-  { id: 'exams', label: 'Ngân hàng đề', icon: FileCheck },
-  { id: 'virtual-lab', label: 'Phòng thí nghiệm ảo', icon: FlaskConical },
-  { id: 'library', label: 'Thư viện Hóa học', icon: Library },
-  { id: 'games', label: 'Trò chơi Hóa học', icon: Gamepad2 },
-  { id: 'management', label: 'Quản lý & Hồ sơ', icon: UserCog },
+  { id: 'curriculum', label: 'Kiến thức 10–11–12', icon: BookOpen, featureKey: 'enableCurriculum' },
+  { id: 'exams', label: 'Ngân hàng đề', icon: FileCheck, featureKey: 'enableExams' },
+  { id: 'virtual-lab', label: 'Phòng thí nghiệm ảo', icon: FlaskConical, featureKey: 'enableVirtualLab' },
+  { id: 'library', label: 'Thư viện Hóa học', icon: Library, featureKey: 'enableLibrary' },
+  { id: 'games', label: 'Trò chơi Hóa học', icon: Gamepad2, featureKey: 'enableGames' },
 ];
 
 export function Navbar({
   activeSection,
   onNavigate,
   userProfile,
-  authLoading,
-  onSignIn,
+  isAdmin,
+  featureConfig,
   onSignOut,
   darkMode,
   onToggleDark,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const primaryLinks = ALL_PRIMARY_LINKS.filter(
+    (item) => isAdmin || !item.featureKey || featureConfig[item.featureKey]
+  );
+
+  const workspaceStrip = ALL_WORKSPACE_STRIP.filter(
+    (item) => isAdmin || !item.featureKey || featureConfig[item.featureKey]
+  );
 
   const handleSelect = (section: AppSection) => {
     onNavigate(section);
@@ -70,7 +84,7 @@ export function Navbar({
 
   return (
     <>
-      {/* Strict 3-Zone Top Bar Contract (Compact 56px on mobile, 64px on desktop) */}
+      {/* Strict 3-Zone Top Bar Contract (No Student Login Button — Discreet Admin Shield Access) */}
       <header className="sticky top-0 z-40 h-14 md:h-16 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-sky-200/80 dark:border-slate-800 shadow-2xs">
         <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Zone 1: Brand Wordmark with Creator Attribution */}
@@ -92,12 +106,12 @@ export function Navbar({
             </span>
           </button>
 
-          {/* Zone 2: 5 Concise Single-Line Navigation Links (Desktop & Tablet) */}
+          {/* Zone 2: Concise Single-Line Navigation Links (Desktop & Tablet) */}
           <nav
             aria-label="Điều hướng chính"
             className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
           >
-            {PRIMARY_LINKS.map((link) => {
+            {primaryLinks.map((link) => {
               const active = activeSection === link.id;
               return (
                 <button
@@ -116,26 +130,27 @@ export function Navbar({
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary Action + Mobile Menu Trigger */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {userProfile ? (
+          {/* Zone 3: Admin Portal Trigger (Only Admin signs in) + Mobile Menu Trigger */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {isAdmin && userProfile ? (
               <button
                 type="button"
                 onClick={() => handleSelect('management')}
-                className="min-h-[38px] sm:min-h-[36px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 max-w-[120px] sm:max-w-[180px] truncate"
-                title={userProfile.displayName}
+                className="min-h-[38px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                title={`Quản trị viên: ${userProfile.displayName}`}
               >
-                {userProfile.displayName}
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Admin</span>
               </button>
             ) : (
               <button
                 type="button"
-                disabled={authLoading}
-                onClick={onSignIn}
-                className="min-h-[38px] sm:min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                onClick={() => handleSelect('management')}
+                className="min-h-[38px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-sky-500 hover:text-sky-700 dark:hover:text-cyan-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                title="Cổng dành riêng cho Quản trị viên (Admin)"
               >
-                <LogIn className="w-3.5 h-3.5 shrink-0" />
-                <span>{authLoading ? 'Đang kết nối...' : 'Đăng nhập'}</span>
+                <Shield className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Admin</span>
               </button>
             )}
 
@@ -156,7 +171,7 @@ export function Navbar({
       <div className="hidden md:block bg-sky-100/75 dark:bg-slate-900/80 border-b border-sky-200/80 dark:border-slate-800 backdrop-blur-xs">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-8 py-2 flex items-center justify-between gap-4">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {WORKSPACE_STRIP.map((item) => {
+            {workspaceStrip.map((item) => {
               const Icon = item.icon;
               const isActive = activeSection === item.id;
               return (
@@ -175,6 +190,20 @@ export function Navbar({
                 </button>
               );
             })}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => handleSelect('management')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
+                  activeSection === 'management'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-emerald-800 dark:text-emerald-300 hover:bg-white/80 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Quản trị Admin</span>
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-3 shrink-0 text-xs text-slate-600 dark:text-slate-400">
@@ -186,28 +215,28 @@ export function Navbar({
               {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-700" />}
               <span>{darkMode ? 'Chế độ sáng' : 'Chế độ tối'}</span>
             </button>
-            {userProfile && (
+            {isAdmin && (
               <button
                 type="button"
                 onClick={onSignOut}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors whitespace-nowrap shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Đăng xuất</span>
+                <span>Thoát Admin</span>
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* Mobile Full-Height Drawer for All Modules + Theme + Account */}
+      {/* Mobile Full-Height Drawer for All Modules + Theme + Admin */}
       {mobileOpen && (
         <div className="md:hidden fixed inset-x-0 top-14 bottom-14 z-50 bg-white/98 dark:bg-slate-950/98 backdrop-blur-md overflow-y-auto p-4 border-t border-slate-200 dark:border-slate-800">
           <p className="px-2 pb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
             Tất cả chuyên mục học tập
           </p>
           <div className="space-y-1.5">
-            {WORKSPACE_STRIP.map((item) => {
+            {workspaceStrip.map((item) => {
               const Icon = item.icon;
               const isActive = activeSection === item.id;
               return (
@@ -226,6 +255,19 @@ export function Navbar({
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={() => handleSelect('management')}
+              className={`w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
+                activeSection === 'management'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900'
+              }`}
+            >
+              {isAdmin ? <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" /> : <Shield className="w-4 h-4 shrink-0" />}
+              <span>{isAdmin ? 'Bảng điều khiển Admin' : 'Đăng nhập Admin'}</span>
+            </button>
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -237,7 +279,7 @@ export function Navbar({
               {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-sky-700" />}
               <span>{darkMode ? 'Giao diện sáng' : 'Giao diện tối'}</span>
             </button>
-            {userProfile && (
+            {isAdmin && (
               <button
                 type="button"
                 onClick={() => {
@@ -247,7 +289,7 @@ export function Navbar({
                 className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900 text-sm font-medium text-rose-700 dark:text-rose-400"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
+                <span>Thoát Admin</span>
               </button>
             )}
           </div>
@@ -259,8 +301,11 @@ export function Navbar({
         aria-label="Điều hướng nhanh trên điện thoại"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-sky-200/80 dark:border-slate-800 pb-safe"
       >
-        <div className="grid grid-cols-5 items-center h-14 px-1">
-          {PRIMARY_LINKS.map((item) => {
+        <div
+          className="grid items-center h-14 px-1"
+          style={{ gridTemplateColumns: `repeat(${Math.max(1, primaryLinks.length)}, minmax(0, 1fr))` }}
+        >
+          {primaryLinks.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
             return (

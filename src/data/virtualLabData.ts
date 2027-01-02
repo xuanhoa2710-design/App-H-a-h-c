@@ -1,6 +1,7 @@
 import type { GradeLevel } from '../types';
 import { TEXTBOOK_EXTRA_EXPERIMENTS } from './virtualLabTextbookData';
 import { EXTRA_VIRTUAL_LAB_EXPERIMENTS } from './virtualLabExtraData';
+import { EXPANDED_VIRTUAL_LAB_EXPERIMENTS } from './virtualLabExpandedData';
 
 export interface SimKnowledgeCard {
   title: string;
@@ -41,21 +42,21 @@ export const GRADE_LAB_HEADERS: Record<
   }
 > = {
   10: {
-    heading: 'Mô Phỏng Động — Hóa Học 10 (15 Thí Nghiệm SGK)',
+    heading: 'Mô Phỏng Động — Hóa Học 10 (21 Thí Nghiệm SGK)',
     subtitle:
-      'Đủ 7/7 chương KNTT: Nguyên tử, Kim loại kiềm, Liên kết & Dẫn điện, Oxi hóa – Khử, Enthalpy, Tốc độ – Van’t Hoff – Xúc tác MnO₂, Đầy đủ nhóm Halogen, HCl & Thăng hoa I₂',
+      'Đủ 7/7 chương KNTT: Nguyên tử & Quang phổ Bohr, Bán kính – Độ âm điện, Liên kết Hydrogen & Nước đá, Cu + AgNO₃, Nhiệt lượng kế Enthalpy, Tốc độ – Van’t Hoff, Halogen – Fe + Cl₂ & Thăng hoa I₂',
     programNote: 'Hóa học 10 · Kết nối tri thức',
   },
   11: {
-    heading: 'Mô Phỏng Động — Hóa Học 11 (16 Thí Nghiệm SGK)',
+    heading: 'Mô Phỏng Động — Hóa Học 11 (22 Thí Nghiệm SGK)',
     subtitle:
-      'Đủ 6/6 chương KNTT: Cân bằng, Chuẩn độ pH & Thủy phân muối, NH₃, HNO₃, SO₂, H₂SO₄ đặc, Chiết & Chưng cất, Alkane – Alkene – Alkyne – Arene, Alcohol/CuO, Phenol, Iodoform, Tráng bạc & Carboxylic acid',
+      'Đủ 6/6 chương KNTT: Cân bằng NO₂ & Fe³⁺/SCN⁻, Chuẩn độ pH, NH₃ – Nhiệt phân NH₄Cl/NH₄HCO₃, Mưa Acid, H₂SO₄ đặc, Chiết – Chưng cất, Thế Halogen UV, Ethanol + Na, Phenol, Aldehyde + Cu(OH)₂ & Carboxylic acid',
     programNote: 'Hóa học 11 · Kết nối tri thức',
   },
   12: {
-    heading: 'Mô Phỏng Động — Hóa Học 12 (17 Thí Nghiệm SGK)',
+    heading: 'Mô Phỏng Động — Hóa Học 12 (23 Thí Nghiệm SGK)',
     subtitle:
-      'Đủ 8/8 chương KNTT: Ester – Xà phòng, Glucose – Thủy phân Tinh bột, Amine – Amino acid – Protein, Tơ Nylon-6,6, Pin Galvani – Điện phân – Mạ điện, Nhiệt nhôm, Ăn mòn, Màu ngọn lửa – Nhiệt phân NaHCO₃ – Nước cứng & Phức chất',
+      'Đủ 8/8 chương KNTT: Thủy phân Ester (H⁺ vs OH⁻), Xà phòng hóa, Cellulose + Schweizer, Methylamine – Protein, Lưu hóa Cao su, Pin Galvani – Điện phân – Mạ điện, Chuyển màu CrO₄²⁻/Cr₂O₇²⁻ & Thế phối tử Phức chất',
     programNote: 'Hóa học 12 · Kết nối tri thức',
   },
 };
@@ -1515,4 +1516,5 @@ export const VIRTUAL_LAB_EXPERIMENTS: VirtualLabExperiment[] = [
   ...BASE_VIRTUAL_LAB_EXPERIMENTS,
   ...TEXTBOOK_EXTRA_EXPERIMENTS,
   ...EXTRA_VIRTUAL_LAB_EXPERIMENTS,
+  ...EXPANDED_VIRTUAL_LAB_EXPERIMENTS,
 ];

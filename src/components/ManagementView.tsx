@@ -4,11 +4,14 @@ import {
   BookPlus,
   CheckCircle2,
   Download,
+  Edit3,
+  Gamepad2,
   GraduationCap,
   Loader2,
   LogIn,
   Plus,
   ShieldCheck,
+  Sliders,
   Sparkles,
   UserCheck,
   Users,
@@ -59,9 +62,14 @@ import {
 } from '../types';
 
 import { ChemText } from './ChemText';
+import type { AppFeatureConfig } from '../data/adminSettings';
 
 interface ManagementViewProps {
   userProfile: UserProfile | null;
+  authLoading: boolean;
+  featureConfig: AppFeatureConfig;
+  onUpdateFeatureConfig: (next: AppFeatureConfig) => void;
+  onOpenGameBankEditor: () => void;
   examResults: ExamResultRecord[];
   onSignIn: () => void;
   onProfileUpdated: (next: UserProfile) => void;
@@ -69,10 +77,14 @@ interface ManagementViewProps {
   onJoinedClassroom: (classroomId: string) => void;
 }
 
-type ManageTab = 'profile' | 'teacher-class' | 'teacher-content' | 'admin';
+type ManageTab = 'features' | 'teacher-content' | 'teacher-class' | 'admin' | 'profile';
 
 export function ManagementView({
   userProfile,
+  authLoading,
+  featureConfig,
+  onUpdateFeatureConfig,
+  onOpenGameBankEditor,
   examResults,
   onSignIn,
   onProfileUpdated,
@@ -82,7 +94,8 @@ export function ManagementView({
   const isTeacherOrAdmin = userProfile?.role === 'teacher' || userProfile?.role === 'admin';
   const isAdmin = userProfile?.role === 'admin';
 
-  const [tab, setTab] = useState<ManageTab>('profile');
+  const [tab, setTab] = useState<ManageTab>('features');
+  const [announcementDraft, setAnnouncementDraft] = useState(featureConfig.announcement);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -194,23 +207,26 @@ export function ManagementView({
       .finally(() => setLoadingAdmin(false));
   }, [isAdmin, tab]);
 
-  if (!userProfile) {
+  if (!userProfile || !isAdmin) {
     return (
-      <div className="p-10 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs text-center space-y-4 max-w-xl mx-auto">
-        <GraduationCap className="w-10 h-10 text-sky-700 dark:text-cyan-400 mx-auto" />
+      <div className="p-6 sm:p-10 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs text-center space-y-4 max-w-xl mx-auto">
+        <div className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-slate-800 text-sky-700 dark:text-cyan-400 flex items-center justify-center mx-auto">
+          <ShieldCheck className="w-7 h-7" />
+        </div>
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-          Đăng nhập để quản lý hồ sơ & lớp học
+          Cổng Quản trị viên (Chỉ dành cho Admin)
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          Sử dụng tài khoản Google qua Firebase Authentication để lưu trữ lâu dài hồ sơ học tập, điểm kiểm tra, lớp học giáo viên và phân quyền hệ thống.
+          Học sinh có thể sử dụng <strong>toàn bộ bài học, phòng thí nghiệm ảo, thư viện 3D, luyện thi và trò chơi</strong> trực tiếp mà <strong>không cần đăng nhập</strong>. Chỉ tài khoản Quản trị viên (Admin) mới được phép đăng nhập để chỉnh sửa ngân hàng câu hỏi và quản lý các tính năng của ứng dụng.
         </p>
         <button
           type="button"
+          disabled={authLoading}
           onClick={onSignIn}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold"
+          className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-sm font-semibold"
         >
           <LogIn className="w-4 h-4" />
-          <span>Đăng nhập bằng Google</span>
+          <span>{authLoading ? 'Đang xác thực...' : 'Đăng nhập Admin bằng Google'}</span>
         </button>
       </div>
     );
@@ -500,22 +516,59 @@ export function ManagementView({
       <div className="pb-5 border-b border-sky-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-            Quản lý học tập, Lớp học & Hệ thống
+            Bảng điều khiển Quản trị viên (Admin)
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Tài khoản: <strong>{userProfile.displayName}</strong> · Vai trò:{' '}
-            <strong className="text-sky-700 dark:text-cyan-400">
-              {userProfile.role === 'admin'
-                ? 'Quản trị viên'
-                : userProfile.role === 'teacher'
-                ? 'Giáo viên'
-                : 'Học sinh'}
-            </strong>
+            Quản trị viên: <strong>{userProfile.displayName}</strong> ({userProfile.email}) · Toàn quyền chỉnh sửa câu hỏi &amp; tính năng
           </p>
         </div>
 
-        {/* Role-aware Tabs */}
+        {/* Admin Tabs */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-sky-100/70 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 overflow-x-auto no-scrollbar max-w-full">
+          <button
+            type="button"
+            onClick={() => setTab('features')}
+            className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
+              tab === 'features'
+                ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Tính năng &amp; Ngân hàng câu hỏi
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('teacher-content')}
+            className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
+              tab === 'teacher-content'
+                ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Soạn đề &amp; Bài giảng
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('teacher-class')}
+            className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
+              tab === 'teacher-class'
+                ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Lớp học &amp; Giao bài
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('admin')}
+            className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
+              tab === 'admin'
+                ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Phân quyền Admin
+          </button>
           <button
             type="button"
             onClick={() => setTab('profile')}
@@ -525,47 +578,8 @@ export function ManagementView({
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            Hồ sơ học tập
+            Hồ sơ
           </button>
-          {isTeacherOrAdmin && (
-            <>
-              <button
-                type="button"
-                onClick={() => setTab('teacher-class')}
-                className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
-                  tab === 'teacher-class'
-                    ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Lớp học & Giao bài
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('teacher-content')}
-                className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
-                  tab === 'teacher-content'
-                    ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Soạn & Duyệt nội dung
-              </button>
-            </>
-          )}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setTab('admin')}
-              className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
-                tab === 'admin'
-                  ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-cyan-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              Quản trị hệ thống
-            </button>
-          )}
         </div>
       </div>
 
@@ -584,6 +598,131 @@ export function ManagementView({
           <button type="button" onClick={() => setErrorMsg(null)} className="text-xs font-semibold underline">
             Đóng
           </button>
+        </div>
+      )}
+
+      {/* TAB 0: ADMIN FEATURE TOGGLES & QUICK QUESTION EDITORS */}
+      {tab === 'features' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-5">
+            <div>
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Sliders className="w-5 h-5 text-sky-700 dark:text-cyan-400" />
+                <span>Bật / Tắt các tính năng học tập</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Kiểm soát những chuyên mục hiển thị cho học sinh trên toàn ứng dụng.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {(
+                [
+                  { key: 'enableCurriculum', label: 'Bài học & Lý thuyết 10–11–12 KNTT', desc: 'Chương trình học, tóm tắt trọng tâm và sơ đồ tư duy.' },
+                  { key: 'enableVirtualLab', label: 'Phòng thí nghiệm ảo (66 mô phỏng)', desc: 'Các thí nghiệm mô phỏng động lớp 10, 11, 12.' },
+                  { key: 'enableExams', label: 'Ngân hàng đề & Luyện thi THPT', desc: 'Kiểm tra 15 phút, giữa kỳ, cuối kỳ và đề thi thử.' },
+                  { key: 'enableLibrary', label: 'Thư viện trực quan & Mô hình 3D', desc: 'Bảng tuần hoàn, CTCT hữu cơ, chu trình động & 34 phân tử 3D.' },
+                  { key: 'enableGames', label: 'Trò chơi Hóa học (7 trò chơi)', desc: 'Bao gồm Triệu phú, Ghép phương trình, Xác định số oxi hóa...' },
+                ] as const
+              ).map((item) => {
+                const enabled = featureConfig[item.key];
+                return (
+                  <div
+                    key={item.key}
+                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">{item.label}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{item.desc}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = { ...featureConfig, [item.key]: !enabled };
+                        onUpdateFeatureConfig(next);
+                        setNotice(`Đã ${!enabled ? 'bật' : 'tắt'} tính năng "${item.label}".`);
+                      }}
+                      className={`min-w-[74px] min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shrink-0 ${
+                        enabled
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {enabled ? 'Đang bật' : 'Đang tắt'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Announcement Banner Control */}
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+              <label className="block text-xs font-bold text-slate-900 dark:text-white">
+                Thông báo nhanh hiển thị trên Trang chủ (tùy chọn)
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={announcementDraft}
+                  onChange={(e) => setAnnouncementDraft(e.target.value)}
+                  placeholder="Ví dụ: Tuần này ôn tập chương Phản ứng Oxi hóa – Khử & làm đề 15 phút!"
+                  className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateFeatureConfig({
+                      ...featureConfig,
+                      announcement: announcementDraft.trim(),
+                    });
+                    setNotice('Đã cập nhật thông báo trang chủ.');
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold shrink-0"
+                >
+                  Lưu thông báo
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Quick Question Bank Management Cards */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-3">
+              <h3 className="font-display text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Gamepad2 className="w-5 h-5 text-sky-700 dark:text-cyan-400" />
+                <span>Chỉnh sửa Ngân hàng Câu hỏi Trò chơi</span>
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Thêm, sửa, xóa câu hỏi cho toàn bộ 7 trò chơi Hóa học (Triệu phú, Ghép phương trình, Xác định số oxi hóa, Nguyên tố bí ẩn, Đuổi hình bắt chữ, Phản ứng nhanh, Ô chữ).
+              </p>
+              <button
+                type="button"
+                onClick={onOpenGameBankEditor}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold"
+              >
+                <Edit3 className="w-4 h-4" />
+                <span>Mở trình chỉnh sửa Ngân hàng Trò chơi</span>
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 rounded-2xl bg-white/95 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs space-y-3">
+              <h3 className="font-display text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <BookPlus className="w-5 h-5 text-sky-700 dark:text-cyan-400" />
+                <span>Ngân hàng Đề thi &amp; Bài giảng</span>
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Thêm câu hỏi trắc nghiệm, đúng/sai, trả lời ngắn mới vào Ngân hàng đề chính thức và soạn bài giảng bổ sung cho học sinh.
+              </p>
+              <button
+                type="button"
+                onClick={() => setTab('teacher-content')}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-sky-300 dark:border-slate-700 bg-sky-50/70 dark:bg-slate-800 text-sky-900 dark:text-cyan-300 hover:border-sky-500 text-xs font-bold"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Soạn câu hỏi đề thi &amp; bài giảng</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

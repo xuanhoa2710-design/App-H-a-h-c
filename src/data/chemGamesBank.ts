@@ -1,4 +1,21 @@
-export type GameId = 'millionaire' | 'balance' | 'mystery' | 'rebus' | 'sprint' | 'crossword';
+export type GameId =
+  | 'millionaire'
+  | 'balance'
+  | 'oxidation'
+  | 'mystery'
+  | 'rebus'
+  | 'sprint'
+  | 'crossword';
+
+export interface OxidationQuestion {
+  id: string;
+  formula: string;
+  targetElement: string;
+  options: [string, string, string, string];
+  ans: number;
+  explanation: string;
+  grade?: 10 | 11 | 12;
+}
 
 export interface MillionaireQuestion {
   id: string;
@@ -56,13 +73,14 @@ export interface CrosswordClue {
 export interface ChemGameBankData {
   millionaire: MillionaireQuestion[];
   balance: BalanceChallenge[];
+  oxidation: OxidationQuestion[];
   mystery: MysteryElement[];
   rebus: RebusPuzzle[];
   sprint: SprintItem[];
   crossword: CrosswordClue[];
 }
 
-export const GAME_BANK_STORAGE_KEY = 'chemistry_kntt_game_bank_v2';
+export const GAME_BANK_STORAGE_KEY = 'chemistry_kntt_game_bank_v3';
 
 export const DEFAULT_GAME_BANK: ChemGameBankData = {
   millionaire: [
@@ -680,6 +698,36 @@ export const DEFAULT_GAME_BANK: ChemGameBankData = {
     { id: 'cw-11', grade: 12, number: 11, clue: 'Amino acid đơn giản nhất có công thức H2N-CH2-COOH (7 chữ cái)', answer: 'GLYCINE', hint: 'G _ Y _ I _ E' },
     { id: 'cw-12', grade: 11, number: 12, clue: 'Alcohol hai nguyên tử carbon có trong xăng sinh học E5 (7 chữ cái)', answer: 'ETHANOL', hint: 'E _ H _ N _ L' },
   ],
+
+  oxidation: [
+    // Hóa học 10 — Phản ứng oxi hóa – khử & Halogen
+    { id: 'ox-1', grade: 10, formula: 'KMnO4', targetElement: 'Mn', options: ['+2', '+4', '+6', '+7'], ans: 3, explanation: 'K(+1) + x + 4(-2) = 0 ⇒ x = +7.' },
+    { id: 'ox-2', grade: 10, formula: 'K2Cr2O7', targetElement: 'Cr', options: ['+2', '+3', '+6', '+7'], ans: 2, explanation: '2(+1) + 2x + 7(-2) = 0 ⇒ 2x = +12 ⇒ x = +6.' },
+    { id: 'ox-3', grade: 10, formula: 'H2SO4', targetElement: 'S', options: ['-2', '+2', '+4', '+6'], ans: 3, explanation: '2(+1) + x + 4(-2) = 0 ⇒ x = +6.' },
+    { id: 'ox-4', grade: 10, formula: 'KClO3', targetElement: 'Cl', options: ['-1', '+1', '+5', '+7'], ans: 2, explanation: 'K(+1) + x + 3(-2) = 0 ⇒ x = +5.' },
+    { id: 'ox-5', grade: 10, formula: 'NaClO', targetElement: 'Cl', options: ['-1', '+1', '+3', '+5'], ans: 1, explanation: 'Na(+1) + x + (-2) = 0 ⇒ x = +1 (nước Javel).' },
+    { id: 'ox-6', grade: 10, formula: 'HClO4', targetElement: 'Cl', options: ['+1', '+3', '+5', '+7'], ans: 3, explanation: '(+1) + x + 4(-2) = 0 ⇒ x = +7 (số oxi hóa cao nhất của Cl).' },
+    { id: 'ox-7', grade: 10, formula: 'H2O2', targetElement: 'O', options: ['-2', '-1', '0', '+2'], ans: 1, explanation: 'Trong hợp chất peroxide (H2O2), H có số oxi hóa +1 nên 2(+1) + 2x = 0 ⇒ x = -1.' },
+    { id: 'ox-8', grade: 10, formula: 'Fe3O4', targetElement: 'Fe', options: ['+2', '+3', '+8/3', '+4'], ans: 2, explanation: '3x + 4(-2) = 0 ⇒ x = +8/3 (số oxi hóa trung bình của FeO·Fe2O3).' },
+    { id: 'ox-9', grade: 10, formula: 'FeS2', targetElement: 'S', options: ['-2', '-1', '+2', '+4'], ans: 1, explanation: 'Quặng pyrite sắt chứa Fe(+2) và nhóm disulfide S2^2-, nên mỗi S có số oxi hóa -1.' },
+    { id: 'ox-10', grade: 10, formula: 'Na2S2O3', targetElement: 'S', options: ['+2', '+4', '+6', '-2'], ans: 0, explanation: '2(+1) + 2x + 3(-2) = 0 ⇒ 2x = +4 ⇒ x = +2.' },
+    // Hóa học 11 — Nitrogen, Sulfur & Đại cương Hữu cơ
+    { id: 'ox-11', grade: 11, formula: 'HNO3', targetElement: 'N', options: ['-3', '+2', '+4', '+5'], ans: 3, explanation: '(+1) + x + 3(-2) = 0 ⇒ x = +5.' },
+    { id: 'ox-12', grade: 11, formula: 'NH3', targetElement: 'N', options: ['-3', '-1', '+3', '+5'], ans: 0, explanation: 'x + 3(+1) = 0 ⇒ x = -3 (số oxi hóa thấp nhất của N).' },
+    { id: 'ox-13', grade: 11, formula: 'NO2', targetElement: 'N', options: ['+1', '+2', '+4', '+5'], ans: 2, explanation: 'x + 2(-2) = 0 ⇒ x = +4.' },
+    { id: 'ox-14', grade: 11, formula: 'N2O', targetElement: 'N', options: ['-1', '+1', '+2', '+3'], ans: 1, explanation: '2x + (-2) = 0 ⇒ x = +1.' },
+    { id: 'ox-15', grade: 11, formula: 'SO2', targetElement: 'S', options: ['-2', '+2', '+4', '+6'], ans: 2, explanation: 'x + 2(-2) = 0 ⇒ x = +4 (vừa có tính khử vừa có tính oxi hóa).' },
+    { id: 'ox-16', grade: 11, formula: 'H2S', targetElement: 'S', options: ['-2', '0', '+2', '+4'], ans: 0, explanation: '2(+1) + x = 0 ⇒ x = -2 (chỉ có tính khử).' },
+    { id: 'ox-17', grade: 11, formula: 'NH4+', targetElement: 'N', options: ['-3', '+1', '+3', '+5'], ans: 0, explanation: 'Tổng số oxi hóa bằng điện tích ion: x + 4(+1) = +1 ⇒ x = -3.' },
+    { id: 'ox-18', grade: 11, formula: 'CH4', targetElement: 'C', options: ['-4', '-2', '0', '+4'], ans: 0, explanation: 'x + 4(+1) = 0 ⇒ x = -4.' },
+    { id: 'ox-19', grade: 11, formula: 'HCHO', targetElement: 'C', options: ['-2', '0', '+2', '+4'], ans: 1, explanation: 'x + 2(+1) + (-2) = 0 ⇒ x = 0.' },
+    { id: 'ox-20', grade: 11, formula: 'HCOOH', targetElement: 'C', options: ['0', '+1', '+2', '+4'], ans: 2, explanation: 'x + 2(+1) + 2(-2) = 0 ⇒ x = +2.' },
+    // Hóa học 12 — Kim loại chuyển tiếp, Điện hóa & Phức chất
+    { id: 'ox-21', grade: 12, formula: 'Cr2(SO4)3', targetElement: 'Cr', options: ['+2', '+3', '+6', '+4'], ans: 1, explanation: 'Gốc SO4 có điện tích -2: 2x + 3(-2) = 0 ⇒ x = +3.' },
+    { id: 'ox-22', grade: 12, formula: 'K2MnO4', targetElement: 'Mn', options: ['+2', '+4', '+6', '+7'], ans: 2, explanation: '2(+1) + x + 4(-2) = 0 ⇒ x = +6 (muối manganate màu xanh lục).' },
+    { id: 'ox-23', grade: 12, formula: 'MnO4-', targetElement: 'Mn', options: ['+4', '+5', '+6', '+7'], ans: 3, explanation: 'x + 4(-2) = -1 ⇒ x = +7.' },
+    { id: 'ox-24', grade: 12, formula: 'CrO4^2-', targetElement: 'Cr', options: ['+2', '+3', '+6', '+7'], ans: 2, explanation: 'x + 4(-2) = -2 ⇒ x = +6 (ion chromate màu vàng chanh).' },
+  ],
 };
 
 function cloneBank(bank: ChemGameBankData): ChemGameBankData {
@@ -695,6 +743,7 @@ export function loadGameBank(): ChemGameBankData {
     return {
       millionaire: Array.isArray(parsed.millionaire) && parsed.millionaire.length > 0 ? parsed.millionaire : cloneBank(DEFAULT_GAME_BANK).millionaire,
       balance: Array.isArray(parsed.balance) && parsed.balance.length > 0 ? parsed.balance : cloneBank(DEFAULT_GAME_BANK).balance,
+      oxidation: Array.isArray(parsed.oxidation) && parsed.oxidation.length > 0 ? parsed.oxidation : cloneBank(DEFAULT_GAME_BANK).oxidation,
       mystery: Array.isArray(parsed.mystery) && parsed.mystery.length > 0 ? parsed.mystery : cloneBank(DEFAULT_GAME_BANK).mystery,
       rebus: Array.isArray(parsed.rebus) && parsed.rebus.length > 0 ? parsed.rebus : cloneBank(DEFAULT_GAME_BANK).rebus,
       sprint: Array.isArray(parsed.sprint) && parsed.sprint.length > 0 ? parsed.sprint : cloneBank(DEFAULT_GAME_BANK).sprint,
@@ -724,6 +773,7 @@ export function getTotalBankCount(bank: ChemGameBankData): number {
   return (
     bank.millionaire.length +
     bank.balance.length +
+    bank.oxidation.length +
     bank.mystery.length +
     bank.rebus.length +
     bank.sprint.length +

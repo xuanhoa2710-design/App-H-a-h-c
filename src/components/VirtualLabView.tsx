@@ -27,6 +27,7 @@ import {
 } from './lab/Grade11Simulations';
 import { Grade12SimulationStage, type Grade12SimParams } from './lab/Grade12Simulations';
 import { ExtraLabSimStage, type ExtraLabSimParams } from './lab/ExtraTextbookSims';
+import { ExpandedLabSimStage, type ExpandedLabSimParams } from './lab/ExpandedTextbookSims';
 
 const EXTRA_SIM_IDS = new Set([
   'g10-hcl-metals',
@@ -40,6 +41,27 @@ const EXTRA_SIM_IDS = new Set([
   'g12-na2co3-nahco3-thermal',
 ]);
 
+const EXPANDED_SIM_IDS = new Set([
+  'g10-flame-quantum',
+  'g10-periodic-radius',
+  'g10-hydrogen-bond',
+  'g10-redox-cu-agno3',
+  'g10-calorimeter',
+  'g10-halogen-fe',
+  'g11-lechatelier-fe',
+  'g11-nh4cl-thermal',
+  'g11-acid-rain',
+  'g11-alkane-halogen',
+  'g11-alcohol-na',
+  'g11-fehling-aldehyde',
+  'g12-ester-hydrolysis',
+  'g12-cellulose-schweitzer',
+  'g12-amine-hcl-fecl3',
+  'g12-polymer-vulcanization',
+  'g12-cr-color-shift',
+  'g12-ligand-exchange',
+]);
+
 const DEFAULT_EXTRA: ExtraLabSimParams = {
   hclSample: 'Mg',
   vantHoffTemp: 30,
@@ -49,6 +71,25 @@ const DEFAULT_EXTRA: ExtraLabSimParams = {
   sepMode: 'extraction',
   galvaniPair: 'Mg-Cu',
   thermalSalt: 'NaHCO3',
+};
+
+const DEFAULT_EXPANDED: ExpandedLabSimParams = {
+  quantumElement: 'H',
+  periodicAxis: 'period3',
+  waterState: 'ice0',
+  calorimeterReaction: 'neutralize',
+  ironOxidizer: 'cl2',
+  feScnShift: 'addScn',
+  ammoniumSalt: 'NH4Cl',
+  acidRainPollutant: 'SO2',
+  alkaneUvOn: true,
+  naMedium: 'ethanol',
+  carbonylSample: 'aldehyde',
+  celluloseReagent: 'schweitzer',
+  amineTest: 'hclSmoke',
+  rubberMode: 'vulcanized',
+  crPhMode: 'acid',
+  ligandMetal: 'Cu',
 };
 
 interface VirtualLabViewProps {
@@ -143,6 +184,7 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
   const [g11Params, setG11Params] = useState<Grade11SimParams>(DEFAULT_G11);
   const [g12Params, setG12Params] = useState<Grade12SimParams>(DEFAULT_G12);
   const [extraParams, setExtraParams] = useState<ExtraLabSimParams>(DEFAULT_EXTRA);
+  const [expandedParams, setExpandedParams] = useState<ExpandedLabSimParams>(DEFAULT_EXPANDED);
 
   // Post-lab interactive practice
   const [equationInput, setEquationInput] = useState('');
@@ -404,7 +446,16 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
           {/* Interactive SVG Stage */}
           <div className="p-2.5 sm:p-6 bg-white dark:bg-slate-950/60 flex items-center justify-center min-h-[250px] sm:min-h-[380px] lg:min-h-[430px]">
             <div className="w-full max-w-[660px]">
-              {EXTRA_SIM_IDS.has(exp.id) ? (
+              {EXPANDED_SIM_IDS.has(exp.id) ? (
+                <ExpandedLabSimStage
+                  simId={exp.id}
+                  phase={phase}
+                  progress={progress}
+                  isActive={isActive}
+                  showLabels={showLabels}
+                  params={expandedParams}
+                />
+              ) : EXTRA_SIM_IDS.has(exp.id) ? (
                 <ExtraLabSimStage
                   simId={exp.id}
                   phase={phase}
@@ -1802,6 +1853,501 @@ export function VirtualLabView({ onAwardXp }: VirtualLabViewProps) {
                   <ChemText text={salt === 'NaHCO3' ? 'NaHCO3 (Kém bền)' : 'Na2CO3 (Bền nhiệt)'} />
                 </button>
               ))}
+            </div>
+          )}
+
+          {/* Controls for 18 Expanded Textbook Simulations */}
+          {exp.id === 'g10-flame-quantum' && (
+            <div className="grid grid-cols-4 gap-1.5 pt-1">
+              {(['H', 'Li', 'Na', 'K'] as const).map((el) => (
+                <button
+                  key={el}
+                  type="button"
+                  onClick={() => setExpandedParams((p) => ({ ...p, quantumElement: el }))}
+                  className={`py-2 rounded-lg text-xs font-mono font-bold border ${
+                    expandedParams.quantumElement === el
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {el}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g10-periodic-radius' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setExpandedParams((p) => ({ ...p, periodicAxis: 'period3' }))}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.periodicAxis === 'period3'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Chu kỳ 3 (Na → Cl)
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpandedParams((p) => ({ ...p, periodicAxis: 'group1A' }))}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.periodicAxis === 'group1A'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Nhóm IA (Li → Cs)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g10-hydrogen-bond' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setExpandedParams((p) => ({ ...p, waterState: 'ice0' }))}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.waterState === 'ice0'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Nước đá (0 °C)
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpandedParams((p) => ({ ...p, waterState: 'liquid4' }))}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.waterState === 'liquid4'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Nước lỏng (4 °C)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g10-calorimeter' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, calorimeterReaction: 'neutralize' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.calorimeterReaction === 'neutralize'
+                    ? 'bg-rose-600 border-rose-600 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                HCl + NaOH (Tỏa nhiệt)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, calorimeterReaction: 'endothermic' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.calorimeterReaction === 'endothermic'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                NH₄NO₃ + H₂O (Thu nhiệt)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g10-halogen-fe' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, ironOxidizer: 'cl2' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.ironOxidizer === 'cl2'
+                    ? 'bg-amber-700 border-amber-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Fe + khí Cl₂ (FeCl₃)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, ironOxidizer: 'hcl' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.ironOxidizer === 'hcl'
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Fe + dd HCl (FeCl₂)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g11-lechatelier-fe' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'equilibrium', label: 'Ban đầu' },
+                  { id: 'addFe', label: '+ Thêm FeCl₃' },
+                  { id: 'addScn', label: '+ Thêm KSCN' },
+                  { id: 'addNaF', label: '+ Thêm NaF (khử Fe³⁺)' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setExpandedParams((p) => ({ ...p, feScnShift: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-2 rounded-lg text-[11px] font-semibold border ${
+                    expandedParams.feScnShift === item.id
+                      ? 'bg-rose-700 border-rose-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-nh4cl-thermal' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {(['NH4Cl', 'NH4HCO3'] as const).map((salt) => (
+                <button
+                  key={salt}
+                  type="button"
+                  onClick={() => {
+                    setExpandedParams((p) => ({ ...p, ammoniumSalt: salt }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                    expandedParams.ammoniumSalt === salt
+                      ? 'bg-sky-700 border-sky-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <ChemText text={salt === 'NH4Cl' ? 'NH4Cl (Thăng hoa)' : 'NH4HCO3 (Bột nở)'} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-acid-rain' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {(['SO2', 'NO2'] as const).map((gas) => (
+                <button
+                  key={gas}
+                  type="button"
+                  onClick={() => {
+                    setExpandedParams((p) => ({ ...p, acidRainPollutant: gas }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                    expandedParams.acidRainPollutant === gas
+                      ? 'bg-amber-700 border-amber-700 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <ChemText text={gas === 'SO2' ? 'Khí thải SO2 (H2SO4)' : 'Khí thải NO2 (HNO3)'} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g11-alkane-halogen' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, alkaneUvOn: true }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.alkaneUvOn
+                    ? 'bg-purple-700 border-purple-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Chiếu tia UV (Có phản ứng)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, alkaneUvOn: false }));
+                  setProgress(0);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  !expandedParams.alkaneUvOn
+                    ? 'bg-slate-800 border-slate-800 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Trong bóng tối (Không PƯ)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g11-alcohol-na' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, naMedium: 'ethanol' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.naMedium === 'ethanol'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Ethanol khan (Na chìm)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, naMedium: 'water' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.naMedium === 'water'
+                    ? 'bg-pink-600 border-pink-600 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Nước cất (Đối chiếu)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g11-fehling-aldehyde' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, carbonylSample: 'aldehyde' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.carbonylSample === 'aldehyde'
+                    ? 'bg-rose-700 border-rose-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                CH₃CHO (Aldehyde)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, carbonylSample: 'ketone' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.carbonylSample === 'ketone'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                CH₃COCH₃ (Ketone)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g12-cellulose-schweitzer' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, celluloseReagent: 'schweitzer' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.celluloseReagent === 'schweitzer'
+                    ? 'bg-blue-700 border-blue-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Nước Schweizer
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, celluloseReagent: 'hno3' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.celluloseReagent === 'hno3'
+                    ? 'bg-amber-700 border-amber-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                HNO₃ / H₂SO₄ đặc
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g12-amine-hcl-fecl3' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, amineTest: 'hclSmoke' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.amineTest === 'hclSmoke'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                + HCl đặc (Khói trắng)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, amineTest: 'fecl3' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.amineTest === 'fecl3'
+                    ? 'bg-amber-800 border-amber-800 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                + FeCl₃ (Kết tủa nâu đỏ)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g12-polymer-vulcanization' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, rubberMode: 'raw' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.rubberMode === 'raw'
+                    ? 'bg-amber-600 border-amber-600 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Cao su thô (Mạch thẳng)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, rubberMode: 'vulcanized' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.rubberMode === 'vulcanized'
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Lưu hóa (Cầu –S–S–)
+              </button>
+            </div>
+          )}
+
+          {exp.id === 'g12-cr-color-shift' && (
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {(
+                [
+                  { id: 'neutral', label: 'Ban đầu' },
+                  { id: 'acid', label: '+ H₂SO₄ (Da cam)' },
+                  { id: 'base', label: '+ NaOH (Vàng)' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setExpandedParams((p) => ({ ...p, crPhMode: item.id }));
+                    setProgress(0);
+                    setIsActive(true);
+                  }}
+                  className={`py-2 px-1.5 rounded-lg text-[11px] font-semibold border ${
+                    expandedParams.crPhMode === item.id
+                      ? item.id === 'acid'
+                        ? 'bg-orange-600 border-orange-600 text-white'
+                        : 'bg-amber-500 border-amber-500 text-white'
+                      : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {exp.id === 'g12-ligand-exchange' && (
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, ligandMetal: 'Cu' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.ligandMetal === 'Cu'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Phức Cu²⁺ (Lam → Lục)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedParams((p) => ({ ...p, ligandMetal: 'Co' }));
+                  setProgress(0);
+                  setIsActive(true);
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold border ${
+                  expandedParams.ligandMetal === 'Co'
+                    ? 'bg-indigo-700 border-indigo-700 text-white'
+                    : 'bg-sky-50/70 dark:bg-slate-800 border-sky-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                Phức Co²⁺ (Hồng → Xanh)
+              </button>
             </div>
           )}
 

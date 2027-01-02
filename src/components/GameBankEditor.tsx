@@ -17,6 +17,7 @@ import {
   GameId,
   MillionaireQuestion,
   MysteryElement,
+  OxidationQuestion,
   RebusPuzzle,
   SprintItem,
 } from '../data/chemGamesBank';
@@ -33,6 +34,7 @@ interface GameBankEditorProps {
 const GAME_LABELS: { id: GameId; name: string }[] = [
   { id: 'millionaire', name: 'Triệu phú Hóa học' },
   { id: 'balance', name: 'Ghép phương trình' },
+  { id: 'oxidation', name: 'Xác định số oxi hóa' },
   { id: 'mystery', name: 'Nguyên tố bí ẩn' },
   { id: 'rebus', name: 'Đuổi hình bắt chữ' },
   { id: 'sprint', name: 'Phản ứng nhanh' },
@@ -124,6 +126,15 @@ export const GameBankEditor: React.FC<GameBankEditorProps> = ({
     hint: '',
   });
 
+  const [oxForm, setOxForm] = useState<Omit<OxidationQuestion, 'id'>>({
+    grade: 10,
+    formula: '',
+    targetElement: '',
+    options: ['+1', '+3', '+5', '+7'],
+    ans: 0,
+    explanation: '',
+  });
+
   const notify = (msg: string) => {
     setStatusMessage(msg);
     window.setTimeout(() => {
@@ -168,7 +179,30 @@ export const GameBankEditor: React.FC<GameBankEditorProps> = ({
       setSprForm({ grade: 10, q: '', opts: ['', '', ''], ans: 0 });
     } else if (activeGame === 'crossword') {
       setCwForm({ grade: 10, clue: '', answer: '', hint: '' });
+    } else if (activeGame === 'oxidation') {
+      setOxForm({
+        grade: 10,
+        formula: 'KMnO4',
+        targetElement: 'Mn',
+        options: ['+2', '+4', '+6', '+7'],
+        ans: 3,
+        explanation: '',
+      });
     }
+  };
+
+  const startEditOxidation = (item: OxidationQuestion) => {
+    setFormError(null);
+    setIsAdding(false);
+    setEditingId(item.id);
+    setOxForm({
+      grade: item.grade ?? 10,
+      formula: item.formula,
+      targetElement: item.targetElement,
+      options: [...item.options] as [string, string, string, string],
+      ans: item.ans,
+      explanation: item.explanation,
+    });
   };
 
   const startEditMillionaire = (item: MillionaireQuestion) => {
@@ -425,6 +459,29 @@ export const GameBankEditor: React.FC<GameBankEditorProps> = ({
         notify('Đã thêm hàng ngang mới vào Ô chữ Hóa học.');
       }
       closeEditor();
+      return;
+    }
+
+    if (activeGame === 'oxidation') {
+      if (!oxForm.formula.trim() || !oxForm.targetElement.trim() || oxForm.options.some((o) => !o.trim())) {
+        setFormError('Vui lòng nhập công thức chất, nguyên tố cần tìm và đủ 4 đáp án số oxi hóa.');
+        return;
+      }
+      const record: OxidationQuestion = {
+        id: editingId ?? makeId('ox'),
+        grade: oxForm.grade,
+        formula: oxForm.formula.trim(),
+        targetElement: oxForm.targetElement.trim(),
+        options: oxForm.options.map((o) => o.trim()) as [string, string, string, string],
+        ans: oxForm.ans,
+        explanation: oxForm.explanation.trim() || 'Áp dụng quy tắc tổng số oxi hóa trong phân tử bằng 0.',
+      };
+      const list = editingId
+        ? bank.oxidation.map((it) => (it.id === editingId ? record : it))
+        : [record, ...bank.oxidation];
+      onUpdateBank({ ...bank, oxidation: list });
+      notify(editingId ? 'Đã cập nhật câu hỏi Số oxi hóa.' : 'Đã thêm câu hỏi mới vào Xác định số oxi hóa.');
+      closeEditor();
     }
   };
 
@@ -539,12 +596,25 @@ export const GameBankEditor: React.FC<GameBankEditorProps> = ({
     [bank.crossword, gradeFilter, qLower]
   );
 
+  const filteredOxidation = useMemo(
+    () =>
+      bank.oxidation.filter(
+        (it) =>
+          (gradeFilter === 'all' || it.grade === gradeFilter) &&
+          (!qLower ||
+            it.formula.toLowerCase().includes(qLower) ||
+            it.targetElement.toLowerCase().includes(qLower) ||
+            it.explanation.toLowerCase().includes(qLower))
+      ),
+    [bank.oxidation, gradeFilter, qLower]
+  );
+
   const activeGameName = GAME_LABELS.find((g) => g.id === activeGame)?.name ?? '';
 
   return (
     <div className="space-y-5">
       {/* Game selector strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
         {GAME_LABELS.map((g) => {
           const count = bank[g.id].length;
           const active = activeGame === g.id;
@@ -1135,6 +1205,99 @@ export const GameBankEditor: React.FC<GameBankEditorProps> = ({
             </div>
           )}
 
+          {activeGame === 'oxidation' && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Khối lớp:</label>
+                {GRADE_OPTIONS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setOxForm((prev) => ({ ...prev, grade: g }))}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold border ${
+                      oxForm.grade === g
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Lớp {g}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Công thức chất hoặc ion
+                  </label>
+                  <input
+                    type="text"
+                    value={oxForm.formula}
+                    onChange={(e) => setOxForm((prev) => ({ ...prev, formula: e.target.value }))}
+                    placeholder="Ví dụ: KMnO4, Cr2O7^2-, NH4NO3"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-mono text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Nguyên tố cần xác định số oxi hóa
+                  </label>
+                  <input
+                    type="text"
+                    value={oxForm.targetElement}
+                    onChange={(e) => setOxForm((prev) => ({ ...prev, targetElement: e.target.value }))}
+                    placeholder="Ví dụ: Mn, Cr, S, N trong NH4+"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {oxForm.options.map((opt, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Lựa chọn {String.fromCharCode(65 + idx)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOxForm((prev) => ({ ...prev, ans: idx }))}
+                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                          oxForm.ans === idx
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {oxForm.ans === idx ? '✓ Đúng' : 'Đặt đúng'}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={opt}
+                      onChange={(e) => {
+                        const next = [...oxForm.options] as [string, string, string, string];
+                        next[idx] = e.target.value;
+                        setOxForm((prev) => ({ ...prev, options: next }));
+                      }}
+                      placeholder="+7"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-sm font-mono font-bold text-slate-900 dark:text-white"
+                    />
+                  </div>
+                ))}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  Giải thích quy tắc tính
+                </label>
+                <input
+                  type="text"
+                  value={oxForm.explanation}
+                  onChange={(e) => setOxForm((prev) => ({ ...prev, explanation: e.target.value }))}
+                  placeholder="Ví dụ: K (+1), O (-2) → (+1) + x + 4(-2) = 0 ⇒ x = +7."
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
@@ -1362,9 +1525,40 @@ export const GameBankEditor: React.FC<GameBankEditorProps> = ({
               </div>
             ))}
 
+          {/* Oxidation List */}
+          {activeGame === 'oxidation' &&
+            filteredOxidation.map((item, idx) => (
+              <div key={item.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                <div className="space-y-1 flex-1">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">#{idx + 1}</span>
+                    {item.grade && <span> • Hóa học {item.grade}</span>}
+                  </div>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Số oxi hóa của <strong className="text-sky-700 dark:text-cyan-400">{item.targetElement}</strong> trong{' '}
+                    <span className="font-mono"><ChemText text={item.formula} /></span>
+                    {' → '}
+                    <strong className="text-emerald-700 dark:text-emerald-400">{item.options[item.ans]}</strong>
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                    <ChemText text={item.explanation} />
+                  </div>
+                </div>
+                <RowActions
+                  id={item.id}
+                  confirmDeleteId={confirmDeleteId}
+                  onEdit={() => startEditOxidation(item)}
+                  onAskDelete={() => setConfirmDeleteId(item.id)}
+                  onConfirmDelete={() => handleDelete(item.id)}
+                  onCancelDelete={() => setConfirmDeleteId(null)}
+                />
+              </div>
+            ))}
+
           {/* Empty Search State */}
           {((activeGame === 'millionaire' && filteredMillionaire.length === 0) ||
             (activeGame === 'balance' && filteredBalance.length === 0) ||
+            (activeGame === 'oxidation' && filteredOxidation.length === 0) ||
             (activeGame === 'mystery' && filteredMystery.length === 0) ||
             (activeGame === 'rebus' && filteredRebus.length === 0) ||
             (activeGame === 'sprint' && filteredSprint.length === 0) ||
